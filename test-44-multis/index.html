@@ -8,37 +8,44 @@
   <meta name="theme-color" content="#f5c400">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f5c400'/%3E%3C/svg%3E">
-  <title>FINDER · TEST · 44 multi orders</title>
+  <title>FINDER · 44 multi orders · live sync</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; background: #eef0f3; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2530; }
     body { min-height: 100dvh; }
     .test-banner { position: sticky; top: 0; z-index: 50; background: #f5c400; color: #1a1200; border-bottom: 4px solid #8a1f11; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .test-banner-text { font-weight: 900; font-size: clamp(15px, 2.7vw, 20px); letter-spacing: .01em; line-height: 1.25; }
+    .test-banner-text { font-weight: 900; font-size: clamp(13px, 2.6vw, 18px); letter-spacing: .01em; line-height: 1.25; }
     .test-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .test-banner-actions button { border: 0; border-radius: 8px; font-weight: 900; font-size: 14px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
     #btn-samples { background: #1e3a5c; color: #fff; }
     #btn-reset { background: #8a1f11; color: #fff; }
     .station { display: flex; flex-direction: column; min-height: calc(100dvh - 64px); }
-    .hdr { background: #1e3a5c; color: #fff; min-height: 56px; display: flex; align-items: center; padding: 10px 18px; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .hdr .brand { font-weight: 800; font-size: clamp(14px, 3.2vw, 20px); letter-spacing: .02em; line-height: 1.2; }
-    .hdr .wait { font-size: 14px; font-weight: 700; background: #2a4a6e; padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
-    .tabstrip { display: flex; gap: 6px; padding: 6px 12px; background: #d9dee6; overflow-x: auto; }
-    .tabstrip button { flex: 1; min-width: 88px; min-height: 40px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
+    .hdr { background: #1e3a5c; color: #fff; min-height: 56px; display: flex; align-items: center; padding: 10px 14px; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .hdr .brand { font-weight: 800; font-size: clamp(13px, 3vw, 18px); letter-spacing: .02em; line-height: 1.2; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hdr .wait { font-size: 13px; font-weight: 700; background: #2a4a6e; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+    .station-pill { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #1e3a5c; border: 0; border-radius: 999px; padding: 6px 10px; font-weight: 800; font-size: 13px; min-height: 36px; cursor: pointer; }
+    .station-pill .sid { font-weight: 700; opacity: .7; font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #8a93a1; display: inline-block; }
+    .sync-dot.live { background: #3dcc7a; }
+    .sync-dot.err { background: #e25b4c; }
+    .tabstrip { display: flex; gap: 6px; padding: 6px 8px; background: #d9dee6; overflow-x: auto; flex-wrap: wrap; }
+    .tabstrip button { flex: 1 1 68px; min-width: 64px; min-height: 40px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; border-radius: 8px; font-weight: 800; font-size: 11px; cursor: pointer; }
     .tabstrip button .n { display: block; font-size: 16px; }
     .tabstrip button.on { background: #1e3a5c; color: #fff; }
     .stats { text-align: center; font-size: 13px; font-weight: 800; color: #1e3a5c; background: #e4e8ee; padding: 7px 10px; }
     .body { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 12px 16px 20px; }
     .card { background: #fff; border-radius: 12px; width: min(640px, 100%); padding: 28px 28px 24px; border: 1.5px solid #1e3a5c; box-shadow: 0 2px 8px rgba(30,58,92,.08); }
-    .card.ready { text-align: center; padding: 40px 24px 32px; }
+    .card.ready { text-align: center; padding: 28px 18px 24px; }
     .icon { font-size: 48px; line-height: 1; margin-bottom: 12px; letter-spacing: -2px; color: #1e3a5c; font-weight: 800; }
     .title { font-size: clamp(26px, 5vw, 34px); font-weight: 800; color: #1e3a5c; margin-bottom: 8px; }
-    .sub { font-size: 18px; color: #5a6575; margin-bottom: 18px; }
+    .sub { font-size: 17px; color: #5a6575; margin-bottom: 16px; }
     .hint { font-size: 13px; color: #8a93a1; margin-top: 12px; }
     .badge { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 4px 10px; border-radius: 4px; color: #fff; background: #2f6b4a; margin-bottom: 12px; }
     .badge.bad { background: #9a3a3a; }
-    .barcode-wrap { text-align: center; padding: 10px 8px; border: 1px solid #d0d5dd; border-radius: 6px; background: #fff; margin: 8px 0 6px; }
-    .barcode-wrap svg { max-width: 100%; height: auto; }
+    .barcode-wrap { text-align: center; padding: 12px 24px 10px; border: 1px solid #d0d5dd; border-radius: 6px; background: #FFFFFF; margin: 8px 0 6px; overflow-x: auto; }
+    .barcode-wrap svg { display: block; margin: 0 auto; width: auto; max-width: none; height: auto; background: #FFFFFF; shape-rendering: crispEdges; image-rendering: pixelated; }
+    .barcode-human { text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 900; font-size: clamp(20px, 5vw, 28px); letter-spacing: .08em; color: #000; margin: 4px 0 8px; }
     .orderno { text-align: center; font-size: clamp(20px, 4vw, 26px); font-weight: 800; letter-spacing: .02em; margin-bottom: 6px; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
     .order-meta { text-align: left; font-size: clamp(13px, 2.6vw, 15px); font-weight: 700; color: #5a6575; margin-top: 4px; word-break: break-all; }
     .scan-hint { text-align: center; font-size: 14px; font-weight: 700; color: #b8791a; background: #fcf1dc; border: 1px solid #e2c48a; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
@@ -53,24 +60,26 @@
     .isbn-line { font-size: 16px; font-weight: 700; margin-bottom: 10px; font-family: ui-monospace, Menlo, Consolas, monospace; }
     .err-body { font-size: 15px; color: #5a6575; margin-bottom: 20px; line-height: 1.45; }
     label.isbn-label { display: block; font-size: 12px; font-weight: 700; color: #5a6575; margin-bottom: 6px; text-align: left; }
-    #isbn-input {
-      width: 100%; font-size: 22px; padding: 14px 14px; border: 2px solid #1e3a5c; border-radius: 10px;
-      font-family: ui-monospace, Menlo, Consolas, monospace; text-align: center; letter-spacing: .04em;
+    #isbn-input, #order-isbn {
+      width: 100%; font-size: 20px; padding: 12px 12px; border: 2px solid #1e3a5c; border-radius: 10px;
+      font-family: ui-monospace, Menlo, Consolas, monospace; text-align: center; letter-spacing: .04em; min-height: 48px;
     }
-    #isbn-input:focus { outline: 3px solid #fcf1dc; border-color: #b8791a; }
+    #isbn-input:focus, #order-isbn:focus { outline: 3px solid #fcf1dc; border-color: #b8791a; }
     .status-msg { min-height: 1.2em; font-size: 13px; color: #9a3a3a; margin-top: 10px; }
+    .status-msg.ok { color: #1f8a4c; }
     .hidden { display: none !important; }
     #screen-camera { text-align: center; padding: 20px 20px 18px; }
     #screen-camera .title { font-size: clamp(22px, 4.5vw, 28px); margin-bottom: 10px; }
     #cam-video { width: 100%; max-height: 55vh; border-radius: 10px; background: #111; object-fit: cover; }
+    #cam-reader { width: 100%; min-height: 240px; border-radius: 10px; overflow: hidden; }
+    #cam-reader video { border-radius: 10px !important; }
     .cam-status { font-size: 14px; color: #5a6575; margin: 10px 0 12px; min-height: 1.2em; }
-    .btn.camera { margin-top: 14px; width: 100%; flex: none; }
     .card.multi { width: min(980px, 100%); padding: 20px; }
     .mhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .mhead .orderno { text-align: left; margin: 0; }
     .progress { font-size: clamp(20px, 4vw, 28px); font-weight: 800; color: #1e3a5c; white-space: nowrap; }
     .progress.complete { color: #2f6b4a; }
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; margin-bottom: 10px; max-height: min(34vh, 280px); overflow-y: auto; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin-bottom: 10px; max-height: min(34vh, 280px); overflow-y: auto; }
     .tile { border: 2px solid #c9ced6; background: #f3f4f6; color: #5a6575; border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.3; min-height: 74px; display: flex; flex-direction: column; }
     .tile .bin { font-weight: 900; font-size: 15px; letter-spacing: .01em; margin-bottom: 6px; line-height: 1.2; }
     .tile .bin span { display: block; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
@@ -84,9 +93,9 @@
     .tile.flash { outline: 3px solid #1e3a5c; }
     .warn { display: none; background: #9a3a3a; color: #fff; font-weight: 800; text-align: center; padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 18px; }
     .warn.show { display: block; }
-    .scanrow { display: flex; gap: 8px; margin-bottom: 12px; }
-    .scanrow input { flex: 1; font-size: 18px; padding: 10px; border: 2px solid #1e3a5c; border-radius: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; text-align: center; min-height: 44px; }
-    .scanrow .btn { flex: none; min-width: 0; padding: 10px 14px; }
+    .scanrow { display: flex; gap: 8px; margin-bottom: 12px; align-items: stretch; }
+    .scanrow input { flex: 1; min-width: 0; }
+    .scanrow .btn { flex: none; min-width: 0; padding: 10px 12px; white-space: nowrap; }
     .lock-banner { text-align: center; font-size: 15px; font-weight: 800; color: #fff; background: #1e3a5c; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
     .lock-banner.alert { background: #9a3a3a; animation: pulse .5s 3; }
     @keyframes pulse { 50% { transform: scale(1.03); } }
@@ -98,7 +107,9 @@
       height: 100%; max-height: 100%; overflow: hidden; display: flex; flex-direction: column;
       padding: 12px 14px 10px;
     }
-    body.order-open .tabstrip, body.order-open .stats { display: none; }
+    body.order-open .stats { display: none; }
+    body.order-open .tabstrip { padding: 4px 8px; }
+    body.order-open .tabstrip button { min-height: 36px; }
     body.label-ready .lock-banner { display: none; }
     body.order-open .order-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     body.order-open .tiles { max-height: none; margin-bottom: 8px; }
@@ -109,13 +120,13 @@
     .btn.big { flex: none; width: 100%; font-size: clamp(20px, 4.4vw, 28px); font-weight: 900; padding: 22px 14px; border-radius: 12px; border-width: 0; }
     .btn.green { background: #1f8a4c; color: #fff; }
     .btn.red { background: #c0392b; color: #fff; }
-    #btn-hold { flex: none; width: 100%; }
+    #btn-hold, #btn-release { flex: none; width: 100%; }
     .confirm-red { border: 3px solid #c0392b; border-radius: 12px; padding: 14px; margin-top: 12px; background: #fdecea; }
     .confirm-red .q { font-size: 18px; font-weight: 800; color: #8e1f15; margin-bottom: 10px; text-align: center; }
     .confirm-red input { width: 100%; padding: 10px 12px; border: 1.5px solid #c0392b; border-radius: 8px; font-size: 15px; margin-bottom: 10px; }
     .tiles.picking .tile { cursor: pointer; }
     .tile.miss { border-color: #c0392b !important; background: #c0392b !important; color: #fff !important; }
-    .end-session { margin-top: 26px; padding-top: 16px; border-top: 1px dashed #c9ced6; }
+    .end-session { margin-top: 22px; padding-top: 16px; border-top: 1px dashed #c9ced6; }
     .btn.end { width: 100%; flex: none; background: #fff; color: #5a6575; border-color: #8a93a1; font-size: 15px; }
     .end-msg { font-size: 14px; font-weight: 700; color: #1f8a4c; margin-top: 8px; min-height: 1.2em; }
     .opt-hint { font-size: 13px; color: #5a6575; margin: -4px 0 12px; text-align: center; }
@@ -133,8 +144,19 @@
     .qrow { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 12px 2px; border-bottom: 1px solid #e4e7ec; }
     .qord { font-weight: 800; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; color: #1e3a5c; }
     .qmeta { color: #5a6575; font-size: 13px; margin-top: 2px; line-height: 1.35; }
+    .qclaim { color: #1e3a5c; font-weight: 800; }
     .qrow .btn { flex: none; min-width: 0; }
     .empty { color: #5a6575; padding: 16px 0; }
+    .busy-chip { display: none; align-items: center; gap: 8px; justify-content: center; font-size: 13px; font-weight: 800; color: #1e3a5c; margin: 8px 0; }
+    body.is-busy .busy-chip { display: flex; }
+    .spin { width: 16px; height: 16px; border: 2.5px solid #c9ced6; border-top-color: #1e3a5c; border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal-card { background: #fff; width: min(420px, calc(100% - 24px)); border-radius: 14px; padding: 18px; margin: auto; }
+    .modal-card h2 { font-size: 20px; color: #8a1f11; margin-bottom: 8px; }
+    .modal-card p { font-size: 14px; color: #3d4654; line-height: 1.45; margin-bottom: 12px; }
+    .modal-card input { width: 100%; min-height: 48px; font-size: 20px; text-align: center; letter-spacing: .12em; font-weight: 800; border: 2px solid #8a1f11; border-radius: 8px; margin-bottom: 12px; }
+    #reset-overlay { align-items: center; z-index: 60; }
+    #name-overlay { align-items: center; z-index: 60; }
     @media (min-width: 800px) {
       .overlay { align-items: center; }
       .sheet { border-radius: 16px; }
@@ -144,6 +166,7 @@
       .card.multi { padding: 14px; }
       .tiles { max-height: 32vh; }
       .body { padding: 10px; }
+      .scanrow .btn { padding: 10px 10px; font-size: 13px; }
     }
     @media (max-height: 900px), (max-width: 700px) {
       .btn.big { font-size: 18px; padding: 12px 10px; }
@@ -156,42 +179,54 @@
 </head>
 <body>
 <div class="test-banner" id="test-banner">
-  <div class="test-banner-text">TEST MODE — 44 Multi-Orders Sandbox (Local Only · Production Untouched)</div>
+  <div class="test-banner-text">44 MULTI-ORDERS PACK STATION · LIVE MULTI-PHONE SYNC (Isolated from Main FINDER)</div>
   <div class="test-banner-actions">
     <button type="button" id="btn-samples">Sample ISBNs to test</button>
-    <button type="button" id="btn-reset">Reset Test Data</button>
+    <button type="button" id="btn-reset">Reset All 44 Orders</button>
   </div>
 </div>
 <div class="station">
   <div class="hdr">
-    <div class="brand">FINDER FOR BKS4LESS · MULTI ORDERS · TEST</div>
-    <div class="wait" id="waiting-count">Multi waiting: …</div>
+    <div class="brand">FINDER FOR BKS4LESS · MULTI ORDERS · LIVE</div>
+    <div class="hdr-right">
+      <button type="button" class="station-pill" id="station-pill" title="Tap to rename this phone">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="station-label">This phone</span>
+        <span class="sid" id="station-id-label"></span>
+      </button>
+      <div class="wait" id="waiting-count">Multi waiting: …</div>
+    </div>
   </div>
   <div class="tabstrip" role="tablist">
     <button type="button" class="tab" data-tab="waiting">Waiting <span class="n" id="tab-waiting">…</span></button>
+    <button type="button" class="tab" data-tab="in_progress">In Progress <span class="n" id="tab-in_progress">…</span></button>
     <button type="button" class="tab" data-tab="parked">Parked <span class="n" id="tab-parked">…</span></button>
     <button type="button" class="tab" data-tab="shipped">Shipped <span class="n" id="tab-shipped">…</span></button>
     <button type="button" class="tab" data-tab="missing">Missing <span class="n" id="tab-missing">…</span></button>
   </div>
-  <div class="stats" id="sandbox-stats" role="status">… / 44 orders finished · … / 118 books shipped</div>
+  <div class="stats" id="sandbox-stats" role="status">… / 44 orders finished · … / 118 books scanned</div>
   <div class="body">
     <div class="card ready" id="screen-ready">
       <div class="icon">|||</div>
       <div class="title">Multi orders</div>
-      <div class="sub" id="ready-sub">Loading the 44 test orders…</div>
+      <div class="sub" id="ready-sub">Connecting to live pack station…</div>
       <label class="isbn-label" for="isbn-input">ISBN</label>
-      <input id="isbn-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan or type ISBN · Enter" disabled>
+      <div class="scanrow">
+        <input id="isbn-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan ISBN · Enter" disabled>
+        <button type="button" class="btn primary" id="btn-camera">Camera Scan</button>
+      </div>
+      <div class="busy-chip" id="ready-busy"><span class="spin"></span> Saving scan…</div>
       <div class="status-msg" id="ready-msg" role="status"></div>
-      <button type="button" class="btn camera" id="btn-camera">Scan with camera</button>
-      <div class="hint">You only need to scan one book. Check the rest by eye, then show the label barcode. Oldest means the earliest order date, then the lowest PP#.</div>
+      <div class="hint">Scan one book. FINDER opens a waiting order that still needs it. Other phones cannot claim the same order. Oldest means the earliest order date, then the lowest PP#.</div>
       <div class="end-session">
-        <button type="button" class="btn end" id="btn-end-session">End session (local only) – review missing books</button>
+        <button type="button" class="btn end" id="btn-end-session">Review missing books</button>
         <div class="end-msg" id="end-msg"></div>
       </div>
     </div>
     <div class="card hidden" id="screen-camera">
       <div class="title">Point at ISBN barcode</div>
       <video id="cam-video" class="hidden" playsinline muted autoplay></video>
+      <div id="cam-reader" class="hidden"></div>
       <div class="cam-status" id="cam-status">Starting camera…</div>
       <div class="actions"><button type="button" class="btn" id="btn-cam-cancel">Cancel</button></div>
     </div>
@@ -211,24 +246,26 @@
       <div id="scan-area">
         <div class="opt-hint">Optional: scan another book to mark it green. You can skip this and press the button below.</div>
         <div class="scanrow">
-          <input id="order-isbn" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Optional: scan another book · Enter">
-          <button type="button" class="btn" id="btn-camera2">Camera</button>
+          <input id="order-isbn" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan another · Enter">
+          <button type="button" class="btn primary" id="btn-camera2">Camera Scan</button>
         </div>
       </div>
       </div>
       <div id="complete-area" class="hidden">
         <div class="barcode-wrap"><svg id="order-barcode"></svg></div>
+        <div class="barcode-human" id="barcode-human"></div>
         <div class="scan-hint">All books picked · scan this barcode with the ShipWise scanner</div>
       </div>
       <div class="action-dock" id="action-dock">
       <button type="button" class="btn go" id="btn-all-picked">All books picked – show label barcode</button>
       <div class="decide" id="decide">
         <button type="button" class="btn" id="btn-hold">Park order</button>
+        <button type="button" class="btn danger" id="btn-release">Release back to Waiting</button>
         <button type="button" class="btn big green hidden" id="btn-done">✔ Book shipped</button>
         <button type="button" class="btn big red" id="btn-park">✖ Book NOT shipped – missing item</button>
       </div>
       <div class="confirm-red hidden" id="park-box">
-        <div class="q">Tap the missing book(s) above (they turn red), then confirm. This order comes off the test list and is saved on this device only. No email is sent.</div>
+        <div class="q">Tap the missing book(s) above (they turn red), then confirm. This order comes off the live list for every phone.</div>
         <input id="park-note" type="text" maxlength="200" placeholder="Optional short note (not on shelf, damaged…)" autocomplete="off">
         <div class="actions">
           <button type="button" class="btn" id="btn-park-cancel">Cancel</button>
@@ -237,6 +274,7 @@
         </div>
       </div>
       </div>
+      <div class="busy-chip" id="order-busy"><span class="spin"></span> Saving…</div>
       <div class="status-msg" id="order-msg" role="status"></div>
     </div>
     <div class="card err hidden" id="screen-no">
@@ -250,9 +288,10 @@
       </div>
     </div>
     <div class="card err hidden" id="screen-fatal">
-      <div class="badge bad">TEST DATA</div>
+      <div class="badge bad">LIVE SYNC</div>
       <div class="err-title">Could not load the 44 orders</div>
       <div class="err-body" id="fatal-body"></div>
+      <div class="actions"><button type="button" class="btn primary" id="btn-retry">Retry</button></div>
     </div>
   </div>
 </div>
@@ -266,24 +305,72 @@
     <div id="sheet-body"></div>
   </div>
 </div>
+<div class="overlay hidden" id="reset-overlay">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <h2 id="reset-title">Reset All 44 Orders</h2>
+    <p>This puts every live order back to waiting for every phone. Type <b>RESET</b> to confirm. Production FINDER is not changed.</p>
+    <input id="reset-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type RESET">
+    <div class="actions">
+      <button type="button" class="btn" id="btn-reset-cancel">Cancel</button>
+      <button type="button" class="btn danger" id="btn-reset-confirm" disabled>Reset all 44</button>
+    </div>
+    <div class="status-msg" id="reset-msg"></div>
+  </div>
+</div>
+<div class="overlay hidden" id="name-overlay">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="name-title">
+    <h2 id="name-title" style="color:#1e3a5c">Name this phone</h2>
+    <p>Packers can label this phone, for example Phone 1 or Phone 2. The station id stays the same.</p>
+    <input id="name-input" type="text" maxlength="24" autocomplete="off" placeholder="Phone 1">
+    <div class="actions">
+      <button type="button" class="btn" id="btn-name-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="btn-name-save">Save name</button>
+    </div>
+  </div>
+</div>
 <script>
 'use strict';
-// FINDER multi-order TEST sandbox. The only request this page makes is same-folder data.json.
-// Scans, parks, shipments, and missing marks stay in localStorage. No Supabase, Shopify, or ShipWise.
-const STORAGE_KEY = 'finder_test_44_multis_v1';
-const RESET_MSG = 'Reset test data? All 44 orders go back to waiting and this browser\'s scans are cleared. Production data is not changed.';
+const API = 'https://hxcbcreqkfwntzyxeuuq.supabase.co/functions/v1/test44-api';
+const STATION_KEY = 'finder_test44_station_id';
+const NAME_KEY = 'finder_test44_station_name';
+const POLL_MS = 4000;
 const LOCK_OPEN = 'Order is open on this station. Finish it with GREEN (shipped) or RED (missing) before the next order.';
 const LOCK_LABEL = 'Scan the label barcode with ShipWise, then tap GREEN or RED. Next order unlocks after you choose.';
 const LOCKED_MSG = 'LOCKED – scan ignored. Tap GREEN (shipped) or RED (missing) for this order first.';
-const STATUSES = new Set(['waiting', 'active', 'parked', 'shipped', 'missing']);
+const STATUS_LABEL = { waiting: 'Waiting', in_progress: 'In Progress on Phones', parked: 'Parked', shipped: 'Shipped', missing: 'Missing' };
 
 const $ = (id) => document.getElementById(id);
 const norm = (r) => String(r || '').trim().toUpperCase().replace(/[^0-9X]/g, '');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-let DATA = null;
+function makeStationId() {
+  const hex = Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, '0');
+  return 'Phone-' + hex;
+}
+function loadStationId() {
+  try {
+    const saved = localStorage.getItem(STATION_KEY);
+    if (saved && /^Phone-[A-Z0-9]{4}$/i.test(saved)) return saved;
+    const id = makeStationId();
+    localStorage.setItem(STATION_KEY, id);
+    return id;
+  } catch (_) {
+    return makeStationId();
+  }
+}
+function loadStationName(id) {
+  try {
+    const saved = localStorage.getItem(NAME_KEY);
+    if (saved && saved.trim()) return saved.trim().slice(0, 24);
+  } catch (_) {}
+  return id;
+}
+
+const STATION = loadStationId();
+let stationName = loadStationName(STATION);
 let state = null;
 let busy = false;
+let pollTimer = 0;
 let missSel = new Set();
 let lockBuf = '';
 let sheetMode = null;
@@ -291,131 +378,54 @@ let camTarget = 'ready';
 let camStream = null;
 let camDetector = null;
 let camRaf = 0;
+let html5Qr = null;
 let camBusy = false;
+let lastFlashId = null;
 
-function dataUrl() {
-  const u = new URL(document.baseURI);
-  let path = u.pathname;
-  if (path.endsWith('.html')) path = path.slice(0, path.lastIndexOf('/') + 1);
-  else if (!path.endsWith('/')) path += '/';
-  return new URL('data.json', u.origin + path);
-}
-function bookCount(o) { return o.lines.reduce((s, l) => s + l.qty, 0); }
-function scannedCount(o) { return o.lines.reduce((s, l) => s + l.scanned_qty, 0); }
-function allComplete(o) { return !!(o && o.lines && o.lines.length && o.lines.every((l) => l.scanned_qty >= l.qty)); }
+function itemsOf(o) { return (o && Array.isArray(o.items)) ? o.items : []; }
+function bookCount(o) { return itemsOf(o).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
+function scannedCount(o) { return itemsOf(o).reduce((s, l) => s + (Number(l.scanned_qty) || 0), 0); }
+function allComplete(o) { return !!(o && itemsOf(o).length && itemsOf(o).every((l) => Number(l.scanned_qty) >= Number(l.qty))); }
 function currentOrder() {
-  if (!state || !state.active) return null;
-  return state.orders.find((o) => o.order_number === state.active) || null;
+  if (!state) return null;
+  if (state.activeOrder && state.activeOrder.order_number) return state.activeOrder;
+  return (state.orders || []).find((o) => o.status === 'in_progress' && o.claimed_by === STATION) || null;
 }
 function byAge(a, b) {
   if (a.order_date !== b.order_date) return a.order_date < b.order_date ? -1 : 1;
-  return a.order_number.localeCompare(b.order_number, undefined, { numeric: true });
+  return String(a.order_number).localeCompare(String(b.order_number), undefined, { numeric: true });
 }
 function picking() { return !$('park-box').classList.contains('hidden'); }
-function syncLabel() {
-  const o = currentOrder();
-  state.labelReady = !!(o && allComplete(o));
+function labelReady() { return allComplete(currentOrder()); }
+function conflictMessage(err) {
+  const map = {
+    station_already_has_active_order: 'This phone already has an open order. Park, ship, or release it first.',
+    order_not_claimed_by_station: 'That order is not open on this phone. Another phone may have it.',
+    order_not_parked_or_already_claimed: 'That parked order was already claimed by another phone.'
+  };
+  return map[err] || (err ? String(err) : 'That action conflicted with another phone. Live state was refreshed.');
 }
-function persist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, active: state.active, orders: state.orders }));
-  } catch (e) {
-    const el = $('ready-msg');
-    if (el) el.textContent = 'Could not save in this browser. ' + (e && e.message ? e.message : '');
-  }
+function setSync(kind) {
+  const dot = $('sync-dot');
+  dot.classList.toggle('live', kind === 'live');
+  dot.classList.toggle('err', kind === 'err');
 }
-function validate(data) {
-  if (!data || !Array.isArray(data.orders)) throw new Error('data.json has no orders array.');
-  if (data.orders.length !== 44) throw new Error('Expected 44 orders, found ' + data.orders.length + '.');
-  let units = 0;
-  const seen = new Set();
-  for (const o of data.orders) {
-    if (!o || typeof o.order_number !== 'string' || !/^PP#\d+$/.test(o.order_number)) throw new Error('Bad order number in data.json.');
-    const n = Number(o.order_number.slice(3));
-    if (n < 361350 || n > 361397) throw new Error('Order outside PP#361350–PP#361397: ' + o.order_number);
-    if (seen.has(o.order_number)) throw new Error('Duplicate ' + o.order_number);
-    seen.add(o.order_number);
-    if (!Array.isArray(o.items) || !o.items.length) throw new Error('No items on ' + o.order_number);
-    let sum = 0;
-    for (const it of o.items) {
-      if (!it || !it.isbn || !it.title || !it.bin || !(it.qty > 0)) throw new Error('Bad item on ' + o.order_number);
-      sum += it.qty;
-    }
-    if (sum !== o.total_units) throw new Error('Unit mismatch on ' + o.order_number);
-    units += sum;
-  }
-  if (units !== 118) throw new Error('Expected 118 books, found ' + units + '.');
-}
-function seed() {
-  const orders = DATA.orders.map((raw) => ({
-    order_number: raw.order_number,
-    tiktok_order_id: raw.tiktok_order_id || '',
-    shipwise_id: raw.shipwise_id || '',
-    order_date: raw.order_date || '',
-    total_units: raw.total_units,
-    status: 'waiting',
-    note: '',
-    missing_line_ids: [],
-    missing_unspecified: false,
-    lines: raw.items.map((it, i) => ({
-      id: raw.order_number + ':' + i,
-      isbn: String(it.isbn),
-      sku: String(it.sku || it.isbn),
-      title: String(it.title),
-      qty: it.qty,
-      bin: String(it.bin),
-      scanned_qty: 0
-    }))
-  }));
-  return { v: 1, active: null, labelReady: false, orders };
-}
-function loadState() {
-  const fresh = seed();
-  let raw = null;
-  try { raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { raw = null; }
-  if (!raw || raw.v !== 1 || !Array.isArray(raw.orders)) return fresh;
-  const sig = (list) => list.map((o) => o && o.order_number).sort().join('|');
-  if (sig(raw.orders) !== sig(fresh.orders)) return fresh;
-  const savedByNum = new Map(raw.orders.map((o) => [o.order_number, o]));
-  for (const order of fresh.orders) {
-    const saved = savedByNum.get(order.order_number);
-    if (!saved) continue;
-    order.status = STATUSES.has(saved.status) ? saved.status : 'waiting';
-    order.note = String(saved.note || '').slice(0, 200);
-    order.missing_unspecified = !!saved.missing_unspecified;
-    order.missing_line_ids = Array.isArray(saved.missing_line_ids) ? saved.missing_line_ids.map(String) : [];
-    const savedLines = new Map(Array.isArray(saved.lines) ? saved.lines.filter(Boolean).map((l) => [String(l.id), l]) : []);
-    for (const line of order.lines) {
-      const sl = savedLines.get(line.id);
-      let q = sl ? Number(sl.scanned_qty) : 0;
-      if (!Number.isFinite(q) || q < 0) q = 0;
-      line.scanned_qty = Math.min(line.qty, Math.floor(q));
-    }
-  }
-  let active = typeof raw.active === 'string' ? raw.active : null;
-  const actives = fresh.orders.filter((o) => o.status === 'active');
-  if (!active || !actives.some((o) => o.order_number === active)) active = actives.length ? actives[0].order_number : null;
-  for (const order of fresh.orders) {
-    if (order.status === 'active' && order.order_number !== active) order.status = 'parked';
-  }
-  if (active) {
-    const order = fresh.orders.find((o) => o.order_number === active);
-    if (order) order.status = 'active';
-    else active = null;
-  }
-  fresh.active = active;
-  fresh.labelReady = !!(active && allComplete(fresh.orders.find((o) => o.order_number === active)));
-  return fresh;
+function setBusy(on) {
+  busy = !!on;
+  document.body.classList.toggle('is-busy', busy);
+  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked'];
+  ids.forEach((id) => { const el = $(id); if (el) el.disabled = busy || (id === 'isbn-input' && !state); });
+  if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
 }
 function show(w) {
   ['ready', 'camera', 'order', 'no', 'fatal'].forEach((k) => $('screen-' + k).classList.toggle('hidden', k !== w));
   document.body.classList.toggle('order-open', w === 'order');
-  document.body.classList.toggle('label-ready', w === 'order' && !!(state && state.labelReady));
-  if (w === 'ready') setTimeout(() => { const el = $('isbn-input'); if (el && !el.disabled) el.focus(); }, 50);
-  if (w === 'order' && state && !state.labelReady && !picking()) setTimeout(() => $('order-isbn').focus(), 50);
+  document.body.classList.toggle('label-ready', w === 'order' && labelReady());
+  if (w === 'ready') setTimeout(() => { const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) el.focus(); }, 50);
+  if (w === 'order' && !labelReady() && !picking()) setTimeout(() => { const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note')) el.focus(); }, 50);
 }
 function showFatal(msg) {
-  $('fatal-body').textContent = msg + ' Open this page from the test-44-multis folder so it can read data.json beside it.';
+  $('fatal-body').textContent = msg;
   show('fatal');
 }
 function warn(msg) {
@@ -436,83 +446,181 @@ function orderMeta(o) {
   if (o.order_date) parts.push(o.order_date);
   if (o.shipwise_id) parts.push('ShipWise ' + o.shipwise_id);
   if (o.tiktok_order_id) parts.push('TikTok ' + o.tiktok_order_id);
+  if (o.claimed_by) parts.push('Claimed by ' + o.claimed_by);
   return parts.join(' · ');
+}
+function captureUi() {
+  return {
+    readyVal: $('isbn-input').value,
+    orderVal: $('order-isbn').value,
+    parkNote: $('park-note').value,
+    activeId: document.activeElement && document.activeElement.id,
+    screen: ['ready', 'camera', 'order', 'no', 'fatal'].find((k) => !$('screen-' + k).classList.contains('hidden'))
+  };
+}
+function restoreUi(ui) {
+  if (!ui) return;
+  if (ui.readyVal && document.activeElement === $('isbn-input')) $('isbn-input').value = ui.readyVal;
+  else if (ui.readyVal && ui.activeId === 'isbn-input') $('isbn-input').value = ui.readyVal;
+  if (ui.orderVal && (ui.activeId === 'order-isbn' || document.activeElement === $('order-isbn'))) $('order-isbn').value = ui.orderVal;
+  if (ui.activeId === 'park-note') $('park-note').value = ui.parkNote;
+  const el = ui.activeId && $(ui.activeId);
+  if (el && typeof el.focus === 'function' && !el.disabled) {
+    try { el.focus(); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
+  }
+}
+function applyPayload(d) {
+  if (!d || !Array.isArray(d.orders)) throw new Error('Live API returned no orders.');
+  const active = d.active_order && typeof d.active_order === 'object' ? d.active_order : null;
+  state = {
+    counts: d.counts || {},
+    orders: d.orders,
+    activeOrder: active
+  };
+}
+async function apiGet() {
+  const r = await fetch(API + '?station_id=' + encodeURIComponent(STATION), { cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.ok === false) {
+    const err = new Error(d.error || ('HTTP ' + r.status));
+    err.status = r.status;
+    err.payload = d;
+    throw err;
+  }
+  return d;
+}
+async function apiPost(body) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const d = await r.json().catch(() => ({}));
+  d._status = r.status;
+  if (r.status === 409) {
+    const err = new Error(conflictMessage(d.error));
+    err.status = 409;
+    err.payload = d;
+    throw err;
+  }
+  if (!r.ok || d.ok === false) {
+    const err = new Error(d.error || ('HTTP ' + r.status));
+    err.status = r.status;
+    err.payload = d;
+    throw err;
+  }
+  return d;
 }
 function renderCounts() {
   if (!state) return;
-  const totalOrders = state.orders.length;
-  const totalBooks = state.orders.reduce((s, o) => s + bookCount(o), 0);
-  const num = (st) => state.orders.filter((o) => o.status === st).length;
-  const books = (st) => state.orders.filter((o) => o.status === st).reduce((s, o) => s + bookCount(o), 0);
-  const waiting = num('waiting');
-  const parked = num('parked');
-  const shipped = num('shipped');
-  const missing = num('missing');
-  const finished = shipped + missing;
-  const shippedBooks = books('shipped');
-  const missingBooks = books('missing');
+  const c = state.counts || {};
+  const waiting = c.waiting ?? state.orders.filter((o) => o.status === 'waiting').length;
+  const inProgress = c.in_progress ?? state.orders.filter((o) => o.status === 'in_progress').length;
+  const parked = c.parked ?? state.orders.filter((o) => o.status === 'parked').length;
+  const shipped = c.shipped ?? state.orders.filter((o) => o.status === 'shipped').length;
+  const missing = c.missing ?? state.orders.filter((o) => o.status === 'missing').length;
+  const totalOrders = c.total ?? 44;
+  const totalBooks = c.total_units ?? 118;
+  const scanned = c.scanned_units ?? 0;
   $('tab-waiting').textContent = String(waiting);
+  $('tab-in_progress').textContent = String(inProgress);
   $('tab-parked').textContent = String(parked);
   $('tab-shipped').textContent = String(shipped);
   $('tab-missing').textContent = String(missing);
-  $('waiting-count').textContent = 'Multi waiting: ' + waiting + (parked ? ' · parked ' + parked : '');
-  let stats = finished + ' / ' + totalOrders + ' orders finished · ' + shippedBooks + ' / ' + totalBooks + ' books shipped';
-  if (missingBooks) stats += ' · ' + missingBooks + ' books missing';
-  $('sandbox-stats').textContent = stats;
+  $('waiting-count').textContent = 'Waiting: ' + waiting + (inProgress ? ' · live ' + inProgress : '') + (parked ? ' · parked ' + parked : '');
+  const finished = shipped + missing;
+  $('sandbox-stats').textContent = finished + ' / ' + totalOrders + ' orders finished · ' + scanned + ' / ' + totalBooks + ' books scanned · ' + shipped + ' shipped';
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === sheetMode));
   if (sheetMode && sheetMode !== 'samples') fillQueue(sheetMode);
+}
+function renderStationPill() {
+  $('station-label').textContent = stationName;
+  $('station-id-label').textContent = STATION;
 }
 function render(flashId) {
   const o = currentOrder();
   if (!o) return;
-  syncLabel();
+  if (flashId) lastFlashId = flashId;
+  const ready = allComplete(o);
   $('order-name').textContent = o.order_number;
   $('order-meta').textContent = orderMeta(o);
   const total = bookCount(o);
   const left = Math.max(0, total - scannedCount(o));
-  if (state.labelReady) $('progress').textContent = total + (total === 1 ? ' book' : ' books') + ' · ready for label';
+  if (ready) $('progress').textContent = total + (total === 1 ? ' book' : ' books') + ' · ready for label';
   else $('progress').textContent = total + (total === 1 ? ' book' : ' books') + (left ? ' · ' + left + ' still to pick' : '');
-  $('progress').classList.toggle('complete', !!state.labelReady);
-  document.body.classList.toggle('label-ready', !!state.labelReady);
-  $('tiles').innerHTML = o.lines.map((l) => {
-    const done = l.scanned_qty >= l.qty;
-    const partial = !done && l.scanned_qty > 0;
+  $('progress').classList.toggle('complete', !!ready);
+  document.body.classList.toggle('label-ready', !!ready);
+  $('tiles').innerHTML = itemsOf(o).map((l) => {
+    const done = Number(l.scanned_qty) >= Number(l.qty);
+    const partial = !done && Number(l.scanned_qty) > 0;
     const cls = done ? 'ok' : (partial ? 'partial' : 'todo');
     const pick = done ? 'Scanned' : (partial ? ('Still to pick · ' + l.scanned_qty + ' of ' + l.qty) : 'Still to pick');
-    return '<div class="tile ' + cls + (missSel.has(l.id) ? ' miss' : '') + (l.id === flashId ? ' flash' : '') + '" data-lid="' + esc(l.id) + '" data-isbn="' + esc(l.isbn) + '" data-qty="' + l.qty + '" data-scanned="' + l.scanned_qty + '" data-bin="' + esc(l.bin) + '">' +
+    const lid = String(l.id);
+    return '<div class="tile ' + cls + (missSel.has(lid) ? ' miss' : '') + (String(l.id) === String(flashId || lastFlashId) ? ' flash' : '') + '" data-lid="' + esc(lid) + '" data-isbn="' + esc(l.isbn) + '" data-qty="' + l.qty + '" data-scanned="' + l.scanned_qty + '" data-bin="' + esc(l.bin) + '">' +
       '<div class="bin"><span>Bin</span>' + esc(l.bin) + '</div>' +
       '<div class="t">' + esc(l.title) + '</div>' +
       '<div class="qty">×' + l.qty + '</div>' +
       '<div class="i">' + esc(l.isbn) + '</div>' +
       '<div class="pick">' + pick + '</div></div>';
   }).join('');
-  $('complete-area').classList.toggle('hidden', !state.labelReady);
-  $('scan-area').classList.toggle('hidden', !!state.labelReady);
-  $('btn-all-picked').classList.toggle('hidden', !!state.labelReady);
-  $('btn-done').classList.toggle('hidden', !state.labelReady);
+  $('complete-area').classList.toggle('hidden', !ready);
+  $('scan-area').classList.toggle('hidden', !!ready);
+  $('btn-all-picked').classList.toggle('hidden', !!ready);
+  $('btn-done').classList.toggle('hidden', !ready);
   $('tiles').classList.toggle('picking', picking());
   $('decide').classList.toggle('hidden', picking());
   if (picking()) $('btn-park-confirm').disabled = missSel.size === 0;
   const lb = $('lock-banner');
-  if (state.labelReady) {
+  if (ready) {
     if (!lb.classList.contains('alert')) lb.textContent = LOCK_LABEL;
+    $('barcode-human').textContent = o.order_number;
     try { drawCode128($('order-barcode'), o.order_number); } catch (e) { $('order-msg').textContent = 'Barcode error: ' + e.message; }
     if (!picking()) setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
   } else if (!lb.classList.contains('alert')) {
     lb.textContent = LOCK_OPEN;
   }
-  persist();
   renderCounts();
 }
+function syncScreenFromState(ui) {
+  const order = currentOrder();
+  const camOpen = ui && ui.screen === 'camera';
+  if (camOpen) { renderCounts(); return; }
+  if (order) {
+    if ($('screen-order').classList.contains('hidden')) {
+      missSel = new Set();
+      lockBuf = '';
+      $('park-box').classList.add('hidden');
+      warn('');
+      $('lock-banner').classList.remove('alert');
+      show('order');
+    }
+    render();
+    restoreUi(ui);
+    return;
+  }
+  if (!$('screen-order').classList.contains('hidden')) {
+    missSel = new Set();
+    lockBuf = '';
+    $('park-box').classList.add('hidden');
+    $('park-note').value = '';
+    show('ready');
+    $('ready-msg').textContent = 'This phone no longer has an open order. Live list refreshed.';
+  }
+  renderCounts();
+  restoreUi(ui);
+}
 function oldestWaitingNeeding(isbn) {
-  return state.orders
-    .filter((o) => o.status === 'waiting' && o.lines.some((l) => norm(l.isbn) === isbn && l.scanned_qty < l.qty))
+  return (state.orders || [])
+    .filter((o) => o.status === 'waiting' && itemsOf(o).some((l) => norm(l.isbn) === isbn && Number(l.scanned_qty) < Number(l.qty)))
     .sort(byAge)[0] || null;
 }
 function showNoMatch(isbn) {
   $('no-isbn').textContent = isbn;
-  const parked = state.orders
-    .filter((o) => o.status === 'parked' && o.lines.some((l) => norm(l.isbn) === isbn && l.scanned_qty < l.qty))
+  const parked = (state.orders || [])
+    .filter((o) => o.status === 'parked' && itemsOf(o).some((l) => norm(l.isbn) === isbn && Number(l.scanned_qty) < Number(l.qty)))
+    .sort(byAge)[0];
+  const claimed = (state.orders || [])
+    .filter((o) => o.status === 'in_progress' && itemsOf(o).some((l) => norm(l.isbn) === isbn))
     .sort(byAge)[0];
   const btn = $('btn-resume-parked');
   if (parked) {
@@ -521,6 +629,11 @@ function showNoMatch(isbn) {
     btn.classList.remove('hidden');
     btn.dataset.resume = parked.order_number;
     btn.textContent = 'Resume ' + parked.order_number;
+  } else if (claimed) {
+    $('no-title').textContent = 'Already claimed';
+    $('no-body').textContent = claimed.order_number + ' still needs this ISBN and is claimed by ' + (claimed.claimed_by || 'another phone') + '. Scan a book from a waiting order.';
+    btn.classList.add('hidden');
+    btn.dataset.resume = '';
   } else {
     $('no-title').textContent = 'No multi order — put back';
     $('no-body').textContent = 'No waiting multi-book order needs this ISBN. Put the book back.';
@@ -529,20 +642,171 @@ function showNoMatch(isbn) {
   }
   show('no');
 }
-function onReadyScan() {
+async function handleConflict(err, where) {
+  if (err && err.payload && Array.isArray(err.payload.orders)) applyPayload(err.payload);
+  else {
+    try { applyPayload(await apiPost({ action: 'state', station_id: STATION })); } catch (_) {}
+  }
+  const msg = err && err.message ? err.message : 'Conflict with another phone.';
+  if (where === 'order') $('order-msg').textContent = msg;
+  else if (where === 'sheet') $('sheet-error').textContent = msg;
+  else $('ready-msg').textContent = msg;
+  syncScreenFromState(captureUi());
+}
+async function refreshState(silent) {
+  if (busy) return;
+  const ui = captureUi();
+  try {
+    const d = silent ? await apiPost({ action: 'state', station_id: STATION }) : await apiGet();
+    applyPayload(d);
+    setSync('live');
+    if (!silent) {
+      $('ready-sub').textContent = 'Scan any one book. FINDER opens a waiting matching order.';
+      $('isbn-input').disabled = false;
+    }
+    syncScreenFromState(ui);
+  } catch (e) {
+    setSync('err');
+    if (!silent) throw e;
+    if ($('screen-ready').classList.contains('hidden') === false) $('ready-msg').textContent = 'Live refresh failed. Retrying…';
+  }
+}
+async function onReadyScan() {
   if (busy || !state || currentOrder()) return;
   const isbn = norm($('isbn-input').value);
   $('ready-msg').textContent = '';
+  $('ready-msg').classList.remove('ok');
   if (isbn.length < 10) { $('ready-msg').textContent = 'Not a valid ISBN'; return; }
-  busy = true;
+  setBusy(true);
   try {
-    const match = oldestWaitingNeeding(isbn);
+    const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
+    applyPayload(d);
     $('isbn-input').value = '';
-    if (!match) { showNoMatch(isbn); return; }
-    const line = match.lines.find((l) => norm(l.isbn) === isbn && l.scanned_qty < l.qty);
-    line.scanned_qty += 1;
-    match.status = 'active';
-    state.active = match.order_number;
+    if (d.result === 'matched') {
+      missSel = new Set();
+      lockBuf = '';
+      $('park-box').classList.add('hidden');
+      $('park-note').value = '';
+      $('order-msg').textContent = '';
+      warn('');
+      $('lock-banner').classList.remove('alert');
+      const scanned = itemsOf(d.order || d.active_order).find((l) => norm(l.isbn) === isbn);
+      show('order');
+      render(scanned ? scanned.id : null);
+    } else if (d.result === 'no_match') {
+      showNoMatch(isbn);
+      renderCounts();
+    } else {
+      $('ready-msg').textContent = 'Scan result: ' + (d.result || 'unknown');
+      renderCounts();
+    }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'ready');
+    else $('ready-msg').textContent = e.message || 'Scan failed';
+  } finally {
+    setBusy(false);
+    if (!currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
+  }
+}
+async function onOrderScan() {
+  const order = currentOrder();
+  if (busy || !order || labelReady()) return;
+  const isbn = norm($('order-isbn').value);
+  $('order-isbn').value = '';
+  if (isbn.length < 10) { warn('Not a valid ISBN'); return; }
+  setBusy(true);
+  try {
+    const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
+    applyPayload(d);
+    if (d.result === 'matched') {
+      warn('');
+      const scanned = itemsOf(d.order || currentOrder()).find((l) => norm(l.isbn) === isbn);
+      render(scanned ? scanned.id : null);
+    } else if (d.result === 'wrong_book') {
+      warn('WRONG BOOK — not in this order. Put it aside. (' + isbn + ')');
+      render();
+    } else if (d.result === 'already_scanned') {
+      warn('Extra copy — this book is already fully packed for this order.');
+      render();
+    } else if (d.result === 'no_match') {
+      warn('No match for ' + isbn);
+      render();
+    } else {
+      render();
+    }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'order');
+    else warn(e.message || 'Scan failed');
+  } finally {
+    setBusy(false);
+    if (currentOrder() && !labelReady()) $('order-isbn').focus();
+  }
+}
+async function runOrderAction(action, extra, after) {
+  const order = currentOrder();
+  if (busy || !order) return;
+  setBusy(true);
+  $('order-msg').textContent = '';
+  try {
+    const d = await apiPost(Object.assign({ action, station_id: STATION, order_number: order.order_number }, extra || {}));
+    applyPayload(d);
+    if (after) after(d);
+    else {
+      missSel = new Set();
+      lockBuf = '';
+      $('park-box').classList.add('hidden');
+      $('park-note').value = '';
+      $('lock-banner').classList.remove('alert');
+      renderCounts();
+      show('ready');
+    }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'order');
+    else $('order-msg').textContent = e.message || 'Action failed';
+  } finally {
+    setBusy(false);
+  }
+}
+async function onAllPicked() {
+  if (labelReady()) return;
+  await runOrderAction('complete_all', null, () => {
+    warn('');
+    $('lock-banner').classList.remove('alert');
+    render();
+  });
+}
+function shipOrder() {
+  if (!labelReady()) { $('order-msg').textContent = 'Tap "All books picked – show label barcode" first.'; return; }
+  runOrderAction('shipped');
+}
+function holdOrder() { runOrderAction('park'); }
+function releaseOrder() {
+  if (!confirm('Release this order back to Waiting? Scanned books on this order will be cleared.')) return;
+  runOrderAction('release');
+}
+function markMissing(unspecified) {
+  const order = currentOrder();
+  if (!order) return;
+  if (!unspecified && missSel.size === 0) return;
+  const picked = itemsOf(order).filter((l) => missSel.has(String(l.id))).map((l) => l.title);
+  const noteBits = [];
+  if (unspecified) noteBits.push('Book not specified.');
+  else if (picked.length) noteBits.push('Missing: ' + picked.join('; '));
+  const typed = $('park-note').value.trim();
+  if (typed) noteBits.push(typed);
+  runOrderAction('missing', { note: noteBits.join(' ').slice(0, 200) });
+}
+async function resumeOrder(orderNumber) {
+  if (!orderNumber || busy) return;
+  if (currentOrder()) {
+    $('sheet-error').textContent = 'Park, ship, or release the open order before resuming another.';
+    $('ready-msg').textContent = 'Park, ship, or release the open order before resuming another.';
+    return;
+  }
+  setBusy(true);
+  try {
+    const d = await apiPost({ action: 'resume', station_id: STATION, order_number: orderNumber });
+    applyPayload(d);
     missSel = new Set();
     lockBuf = '';
     $('park-box').classList.add('hidden');
@@ -550,135 +814,62 @@ function onReadyScan() {
     $('order-msg').textContent = '';
     warn('');
     $('lock-banner').classList.remove('alert');
-    syncLabel();
+    closeSheet();
     show('order');
-    render(line.id);
-  } finally { busy = false; }
-}
-function onOrderScan() {
-  const order = currentOrder();
-  if (busy || !order || state.labelReady) return;
-  const isbn = norm($('order-isbn').value);
-  $('order-isbn').value = '';
-  if (isbn.length < 10) { warn('Not a valid ISBN'); return; }
-  busy = true;
-  try {
-    const lines = order.lines.filter((l) => norm(l.isbn) === isbn);
-    if (!lines.length) { warn('WRONG BOOK — not in this order. Put it aside. (' + isbn + ')'); return; }
-    const line = lines.find((l) => l.scanned_qty < l.qty);
-    if (!line) { warn('Extra copy — this book is already fully packed for this order.'); return; }
-    line.scanned_qty += 1;
-    warn('');
-    syncLabel();
-    render(line.id);
-  } finally {
-    busy = false;
-    if (state && !state.labelReady) $('order-isbn').focus();
-  }
-}
-function onAllPicked() {
-  const order = currentOrder();
-  if (busy || !order || state.labelReady) return;
-  busy = true;
-  $('btn-all-picked').disabled = true;
-  $('order-msg').textContent = '';
-  try {
-    for (const line of order.lines) line.scanned_qty = line.qty;
-    warn('');
-    $('lock-banner').classList.remove('alert');
-    syncLabel();
     render();
-  } finally {
-    busy = false;
-    $('btn-all-picked').disabled = false;
-  }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, sheetMode ? 'sheet' : 'ready');
+    else {
+      $('sheet-error').textContent = e.message;
+      $('ready-msg').textContent = e.message;
+    }
+  } finally { setBusy(false); }
 }
-function unlockToReady() {
-  state.active = null;
-  state.labelReady = false;
-  missSel = new Set();
-  lockBuf = '';
-  $('park-box').classList.add('hidden');
-  $('park-note').value = '';
-  $('lock-banner').classList.remove('alert');
-  persist();
-  renderCounts();
-  show('ready');
+function openReset() {
+  $('reset-input').value = '';
+  $('reset-msg').textContent = '';
+  $('btn-reset-confirm').disabled = true;
+  $('reset-overlay').classList.remove('hidden');
+  setTimeout(() => $('reset-input').focus(), 40);
 }
-function shipOrder() {
-  const order = currentOrder();
-  if (busy || !order || !state.labelReady) return;
-  order.status = 'shipped';
-  unlockToReady();
+function closeReset() {
+  $('reset-overlay').classList.add('hidden');
+  $('reset-input').value = '';
 }
-function holdOrder() {
-  const order = currentOrder();
-  if (busy || !order) return;
-  order.status = 'parked';
-  unlockToReady();
-}
-function markMissing(unspecified) {
-  const order = currentOrder();
-  if (busy || !order) return;
-  if (!unspecified && missSel.size === 0) return;
-  order.status = 'missing';
-  order.missing_unspecified = !!unspecified;
-  order.missing_line_ids = unspecified ? [] : [...missSel];
-  const note = $('park-note').value.trim();
-  order.note = unspecified ? ('Book not specified. ' + note).trim() : note;
-  unlockToReady();
-}
-function resumeOrder(orderNumber) {
-  if (!orderNumber) return;
-  if (currentOrder()) {
-    $('sheet-error').textContent = 'Park or finish the open order before resuming another.';
+async function confirmReset() {
+  if ($('reset-input').value.trim() !== 'RESET') {
+    $('reset-msg').textContent = 'Type RESET to confirm.';
     return;
   }
-  const order = state.orders.find((o) => o.order_number === orderNumber && o.status === 'parked');
-  if (!order) return;
-  order.status = 'active';
-  state.active = order.order_number;
-  missSel = new Set();
-  lockBuf = '';
-  $('park-box').classList.add('hidden');
-  $('park-note').value = '';
-  $('order-msg').textContent = '';
-  warn('');
-  $('lock-banner').classList.remove('alert');
-  closeSheet();
-  syncLabel();
-  show('order');
-  render();
-}
-function resetData() {
-  if (!confirm(RESET_MSG)) return;
-  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-  state = seed();
-  missSel = new Set();
-  lockBuf = '';
-  $('park-box').classList.add('hidden');
-  $('park-note').value = '';
-  $('isbn-input').value = '';
-  $('order-isbn').value = '';
-  $('ready-msg').textContent = '';
-  $('end-msg').textContent = '';
-  $('order-msg').textContent = '';
-  warn('');
-  closeSheet();
-  persist();
-  renderCounts();
-  show('ready');
+  setBusy(true);
+  $('reset-msg').textContent = '';
+  try {
+    const d = await apiPost({ action: 'reset' });
+    applyPayload(d);
+    closeReset();
+    missSel = new Set();
+    lockBuf = '';
+    $('park-box').classList.add('hidden');
+    $('isbn-input').value = '';
+    $('order-isbn').value = '';
+    $('ready-msg').classList.add('ok');
+    $('ready-msg').textContent = 'All 44 orders are waiting again.';
+    closeSheet();
+    renderCounts();
+    show('ready');
+  } catch (e) {
+    $('reset-msg').textContent = e.message || 'Reset failed';
+  } finally { setBusy(false); }
 }
 function endSession() {
   if (!state) return;
-  if (currentOrder()) { $('end-msg').style.color = '#9a3a3a'; $('end-msg').textContent = 'Finish, park, or mark the open order first.'; return; }
-  if (!confirm('End the test session? This only reviews missing books saved in this browser. No email is sent.')) return;
+  if (currentOrder()) { $('end-msg').style.color = '#9a3a3a'; $('end-msg').textContent = 'Finish, park, or release the open order first.'; return; }
   const missing = state.orders.filter((o) => o.status === 'missing');
   const books = missing.reduce((s, o) => s + bookCount(o), 0);
   $('end-msg').style.color = '#1f8a4c';
   $('end-msg').textContent = missing.length
-    ? ('Saved on this device only. ' + missing.length + ' missing order(s), ' + books + ' book(s). Nothing was emailed.')
-    : 'Saved on this device only. No missing books. Nothing was emailed.';
+    ? (missing.length + ' missing order(s), ' + books + ' book(s). Live list only. Nothing was emailed.')
+    : 'No missing books on the live list. Nothing was emailed.';
 }
 function shortTitle(t) {
   t = String(t || '');
@@ -687,7 +878,7 @@ function shortTitle(t) {
 function sampleRows() {
   const map = new Map();
   for (const order of state.orders) {
-    for (const line of order.lines) {
+    for (const line of itemsOf(order)) {
       if (!map.has(line.isbn)) map.set(line.isbn, []);
       map.get(line.isbn).push({ order, line });
     }
@@ -706,7 +897,7 @@ function fillSamples() {
     const title = shortTitle(row.hits[0].line.title);
     let meta;
     if (oldest) {
-      const line = oldest.lines.find((l) => norm(l.isbn) === norm(row.isbn));
+      const line = itemsOf(oldest).find((l) => norm(l.isbn) === norm(row.isbn));
       meta = 'Oldest waiting ' + oldest.order_number + ' · ' + oldest.order_date + ' · Bin ' + (line ? line.bin : '') + ' · in ' + row.hits.length + ' order' + (row.hits.length === 1 ? '' : 's');
     } else {
       meta = 'No waiting order still needs this ISBN · in ' + row.hits.length + ' order' + (row.hits.length === 1 ? '' : 's');
@@ -714,30 +905,27 @@ function fillSamples() {
     return '<button type="button" class="sample" data-isbn="' + esc(row.isbn) + '"><span class="sample-isbn">' + esc(row.isbn) + '</span><span class="sample-meta">' + esc(meta) + '</span><span class="sample-title">' + esc(title) + '</span></button>';
   }).join('');
   const wrong = '<button type="button" class="sample warn-sample" data-isbn="9780000000000"><span class="sample-isbn">9780000000000</span><span class="sample-meta">Not one of these 44 orders. On an open order this is the red warning. On the home screen it is no match.</span></button>';
-  $('sheet-body').innerHTML = '<p class="sheet-intro">Tap a row to scan it, the same as a wedge scanner. From the home screen, FINDER opens the oldest waiting order that still needs that ISBN. On an open order, the tap marks that book or shows the red warning. Nothing leaves this browser.</p>' + rows + wrong;
+  $('sheet-body').innerHTML = '<p class="sheet-intro">Tap a row to scan it, the same as a wedge scanner. Two phones can scan the same ISBN and each gets a different waiting order.</p>' + rows + wrong;
 }
-function queueRow(o, badge) {
-  const missed = o.lines.filter((l) => (o.missing_line_ids || []).includes(l.id)).map((l) => l.title);
-  let extra = badge ? badge + ' · ' : '';
-  extra += scannedCount(o) + '/' + bookCount(o) + ' books · ' + (o.order_date || '');
+function queueRow(o) {
+  let extra = scannedCount(o) + '/' + bookCount(o) + ' books · ' + (o.order_date || '');
   if (o.shipwise_id) extra += ' · ShipWise ' + o.shipwise_id;
-  if (o.note) extra += ' · ' + o.note;
-  if (o.missing_unspecified) extra += ' · Book not specified';
-  else if (missed.length) extra += ' · Missing: ' + missed.map(shortTitle).join('; ');
+  if (o.status === 'in_progress' && o.claimed_by) extra += ' · Claimed by ' + o.claimed_by;
+  if (o.missing_note) extra += ' · ' + o.missing_note;
   const resume = o.status === 'parked'
     ? '<button type="button" class="btn primary" data-resume="' + esc(o.order_number) + '">Resume</button>'
     : '';
-  return '<div class="qrow"><div><div class="qord">' + esc(o.order_number) + '</div><div class="qmeta">' + esc(extra) + '</div></div>' + resume + '</div>';
+  const claim = (o.status === 'in_progress' && o.claimed_by)
+    ? '<div class="qmeta qclaim">Claimed by ' + esc(o.claimed_by) + '</div>'
+    : '';
+  return '<div class="qrow"><div><div class="qord">' + esc(o.order_number) + '</div>' + claim + '<div class="qmeta">' + esc(extra) + '</div></div>' + resume + '</div>';
 }
 function fillQueue(status) {
-  const names = { waiting: 'Waiting', parked: 'Parked', shipped: 'Shipped', missing: 'Missing' };
   const list = state.orders.filter((o) => o.status === status).sort(byAge);
   const books = list.reduce((s, o) => s + bookCount(o), 0);
-  $('sheet-title').textContent = names[status] + ' · ' + list.length + ' orders · ' + books + ' books';
+  $('sheet-title').textContent = (STATUS_LABEL[status] || status) + ' · ' + list.length + ' orders · ' + books + ' books';
   let html = '';
-  const active = currentOrder();
-  if (status === 'waiting' && active) html += queueRow(active, 'Open on this station');
-  if (!list.length && !(status === 'waiting' && active)) html += '<div class="empty">None in this tab.</div>';
+  if (!list.length) html += '<div class="empty">None in this tab.</div>';
   html += list.map((o) => queueRow(o)).join('');
   $('sheet-body').innerHTML = html;
 }
@@ -758,7 +946,6 @@ function closeSheet() {
   $('overlay').classList.add('hidden');
   $('sheet-error').textContent = '';
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.remove('on'));
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
 }
 function openTab(status) {
@@ -783,7 +970,7 @@ function scanCode(raw) {
   }
   const order = currentOrder();
   const onOrder = !!(order && !$('screen-order').classList.contains('hidden'));
-  if (onOrder && (state.labelReady || picking())) { flashLock(); return; }
+  if (onOrder && (labelReady() || picking())) { flashLock(); return; }
   if (onOrder) { $('order-isbn').value = raw; onOrderScan(); return; }
   $('isbn-input').value = raw;
   if (!$('screen-ready').classList.contains('hidden')) onReadyScan();
@@ -887,10 +1074,14 @@ function code128Bits(text) {
 }
 function drawCode128(svg, text) {
   const bits = code128Bits(text);
-  const module = 2, height = 90, margin = 8;
+  const height = 96, quiet = 24, padY = 8;
+  const wrap = svg.parentElement;
+  const avail = Math.max(260, ((wrap && wrap.clientWidth) || 340) - 8);
+  let module = 3;
+  while (module > 1 && (bits.length * module + quiet * 2) > avail) module -= 1;
   const content = bits.length * module;
-  const width = content + margin * 2;
-  const totalH = height + margin * 2;
+  const width = content + quiet * 2;
+  const totalH = height + padY * 2;
   let x = 0, i = 0, rects = '';
   while (i < bits.length) {
     const bit = bits[i];
@@ -906,18 +1097,32 @@ function drawCode128(svg, text) {
   svg.setAttribute('height', String(totalH));
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Code 128 barcode ' + text);
-  svg.innerHTML = '<rect x="0" y="0" width="' + width + '" height="' + totalH + '" fill="#ffffff"/>' +
-    '<g transform="translate(' + margin + ',' + margin + ')" fill="#000000">' + rects + '</g>';
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.innerHTML = '<rect x="0" y="0" width="' + width + '" height="' + totalH + '" fill="#FFFFFF"/>' +
+    '<g transform="translate(' + quiet + ',' + padY + ')" fill="#000000">' + rects + '</g>';
 }
 
 async function stopCamera() {
   if (camRaf) cancelAnimationFrame(camRaf);
   camRaf = 0;
   camDetector = null;
+  if (html5Qr) { const q = html5Qr; html5Qr = null; try { await q.stop(); } catch (_) {} try { await q.clear(); } catch (_) {} }
   if (camStream) { try { camStream.getTracks().forEach((t) => t.stop()); } catch (_) {} camStream = null; }
   const v = $('cam-video');
   try { v.srcObject = null; } catch (_) {}
   v.classList.add('hidden');
+  $('cam-reader').classList.add('hidden');
+  $('cam-reader').innerHTML = '';
+}
+function loadHtml5Qrcode() {
+  return new Promise((res, rej) => {
+    if (window.Html5Qrcode) return res();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload = res;
+    s.onerror = () => rej(new Error('Could not load scanner library'));
+    document.head.appendChild(s);
+  });
 }
 async function onDecoded(raw) {
   if (camBusy) return;
@@ -926,44 +1131,68 @@ async function onDecoded(raw) {
   await stopCamera();
   show(target);
   try {
-    if (target === 'order') { $('order-isbn').value = raw; onOrderScan(); }
-    else { $('isbn-input').value = raw; onReadyScan(); }
+    if (target === 'order') { $('order-isbn').value = raw; await onOrderScan(); }
+    else { $('isbn-input').value = raw; await onReadyScan(); }
   } finally { camBusy = false; }
+}
+async function startDetector() {
+  camDetector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+  camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  const v = $('cam-video');
+  v.classList.remove('hidden');
+  v.srcObject = camStream;
+  await v.play();
+  $('cam-status').textContent = 'Aim at the book barcode';
+  const tick = async () => {
+    if (!camDetector || !camStream) return;
+    try {
+      if (v.readyState >= 2) {
+        const codes = await camDetector.detect(v);
+        if (codes && codes.length && codes[0].rawValue) { await onDecoded(codes[0].rawValue); return; }
+      }
+    } catch (_) {}
+    camRaf = requestAnimationFrame(tick);
+  };
+  camRaf = requestAnimationFrame(tick);
+}
+async function startHtml5() {
+  await loadHtml5Qrcode();
+  const r = $('cam-reader');
+  r.classList.remove('hidden');
+  r.innerHTML = '';
+  const F = Html5QrcodeSupportedFormats;
+  html5Qr = new Html5Qrcode('cam-reader', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128], verbose: false });
+  $('cam-status').textContent = 'Aim at the book barcode';
+  await html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 280, height: 140 }, aspectRatio: 1.777 }, (d) => onDecoded(d), () => {});
 }
 async function openCamera(target) {
   camTarget = target;
   const fail = (m) => { if (target === 'order') warn(m); else $('ready-msg').textContent = m; };
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) {
-    fail('Camera barcode scanning is not available in this browser. Type the ISBN or tap Sample ISBNs.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    fail('Camera not available. Type the ISBN or use a Bluetooth/USB scanner.');
     return;
   }
   show('camera');
   $('cam-status').textContent = 'Starting camera…';
   try {
-    camDetector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
-    camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
-    const v = $('cam-video');
-    v.classList.remove('hidden');
-    v.srcObject = camStream;
-    await v.play();
-    $('cam-status').textContent = 'Aim at the book barcode';
-    const tick = async () => {
-      if (!camDetector || !camStream) return;
-      try {
-        if (v.readyState >= 2) {
-          const codes = await camDetector.detect(v);
-          if (codes && codes.length && codes[0].rawValue) { await onDecoded(codes[0].rawValue); return; }
-        }
-      } catch (_) {}
-      camRaf = requestAnimationFrame(tick);
-    };
-    camRaf = requestAnimationFrame(tick);
+    if ('BarcodeDetector' in window) {
+      try { await startDetector(); return; }
+      catch (e) {
+        await stopCamera();
+        if (e && e.name === 'NotAllowedError') throw e;
+      }
+    }
+    await startHtml5();
   } catch (e) {
     await stopCamera();
     show(target);
     const denied = e && e.name === 'NotAllowedError';
-    fail('Camera unavailable: ' + (denied ? 'permission denied' : ((e && e.message) || 'error')));
+    fail('Camera unavailable: ' + (denied ? 'permission denied. Type the ISBN or use a Bluetooth/USB scanner.' : ((e && e.message) || 'error')));
   }
+}
+function startPoll() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { refreshState(true); }, POLL_MS);
 }
 function bind() {
   $('isbn-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onReadyScan(); } });
@@ -971,6 +1200,7 @@ function bind() {
   $('btn-all-picked').onclick = () => onAllPicked();
   $('btn-done').onclick = () => shipOrder();
   $('btn-hold').onclick = () => holdOrder();
+  $('btn-release').onclick = () => releaseOrder();
   $('btn-park').onclick = () => {
     if (busy || !currentOrder()) return;
     missSel = new Set();
@@ -984,13 +1214,31 @@ function bind() {
   $('btn-scan-another').onclick = () => show('ready');
   $('btn-resume-parked').onclick = () => resumeOrder($('btn-resume-parked').dataset.resume || '');
   $('btn-end-session').onclick = () => endSession();
-  $('btn-reset').onclick = () => resetData();
+  $('btn-reset').onclick = () => openReset();
+  $('btn-reset-cancel').onclick = () => closeReset();
+  $('btn-reset-confirm').onclick = () => confirmReset();
+  $('reset-input').addEventListener('input', () => { $('btn-reset-confirm').disabled = $('reset-input').value.trim() !== 'RESET'; });
+  $('reset-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmReset(); } });
   $('btn-samples').onclick = () => openSamples();
   $('btn-camera').onclick = () => openCamera('ready');
   $('btn-camera2').onclick = () => openCamera('order');
   $('btn-cam-cancel').onclick = async () => { await stopCamera(); show(camTarget); };
+  $('btn-retry').onclick = () => boot();
   $('sheet-close').onclick = () => closeSheet();
   $('overlay').addEventListener('click', (e) => { if (e.target === $('overlay')) closeSheet(); });
+  $('station-pill').onclick = () => {
+    $('name-input').value = stationName;
+    $('name-overlay').classList.remove('hidden');
+    setTimeout(() => $('name-input').focus(), 40);
+  };
+  $('btn-name-cancel').onclick = () => $('name-overlay').classList.add('hidden');
+  $('btn-name-save').onclick = () => {
+    const next = $('name-input').value.trim().slice(0, 24) || STATION;
+    stationName = next;
+    try { localStorage.setItem(NAME_KEY, stationName); } catch (_) {}
+    renderStationPill();
+    $('name-overlay').classList.add('hidden');
+  };
   $('sheet-body').addEventListener('click', (ev) => {
     const sample = ev.target.closest('[data-isbn]');
     if (sample && sample.dataset.isbn) { scanCode(sample.dataset.isbn); return; }
@@ -1008,12 +1256,16 @@ function bind() {
     render();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('overlay').classList.contains('hidden')) { closeSheet(); return; }
+    if (e.key === 'Escape') {
+      if (!$('reset-overlay').classList.contains('hidden')) { closeReset(); return; }
+      if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
+      if (!$('overlay').classList.contains('hidden')) { closeSheet(); return; }
+    }
     const order = currentOrder();
     if (!order || $('screen-order').classList.contains('hidden')) return;
     const tid = e.target && e.target.id;
     if (tid === 'park-note') return;
-    if (tid === 'order-isbn' && !state.labelReady && !picking()) return;
+    if (tid === 'order-isbn' && !labelReady() && !picking()) return;
     if (e.key === 'Enter' || e.key === ' ' || (e.key && e.key.length === 1)) {
       e.preventDefault();
       e.stopPropagation();
@@ -1025,28 +1277,24 @@ function bind() {
   }, true);
 }
 async function boot() {
+  renderStationPill();
   try {
-    const res = await fetch(dataUrl(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('Could not load data.json (HTTP ' + res.status + ').');
-    DATA = await res.json();
-    validate(DATA);
-    state = loadState();
-    bind();
-    $('ready-sub').textContent = 'Scan any one book. FINDER opens the oldest matching order.';
-    $('isbn-input').disabled = false;
-    renderCounts();
-    if (state.active && currentOrder()) {
-      syncLabel();
+    try { localStorage.removeItem('finder_test_44_multis_v1'); } catch (_) {}
+    bindOnce();
+    await refreshState(false);
+    startPoll();
+    if (currentOrder()) {
       show('order');
       render();
     } else {
-      state.active = null;
       show('ready');
     }
   } catch (e) {
-    showFatal(e && e.message ? e.message : 'Could not start the test sandbox.');
+    showFatal((e && e.message ? e.message : 'Could not reach the live pack API.') + ' Check the network and retry.');
   }
 }
+let bound = false;
+function bindOnce() { if (!bound) { bind(); bound = true; } }
 boot();
 </script>
 </body>
