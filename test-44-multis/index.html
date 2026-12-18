@@ -29,8 +29,8 @@
     .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #8a93a1; display: inline-block; }
     .sync-dot.live { background: #3dcc7a; }
     .sync-dot.err { background: #e25b4c; }
-    .tabstrip { display: flex; gap: 6px; padding: 6px 12px; background: #d9dee6; overflow-x: auto; }
-    .tabstrip button { flex: 1; min-width: 78px; min-height: 40px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .tabstrip { display: flex; gap: 6px; padding: 6px 8px; background: #d9dee6; overflow-x: auto; flex-wrap: wrap; }
+    .tabstrip button { flex: 1 1 68px; min-width: 64px; min-height: 40px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; border-radius: 8px; font-weight: 800; font-size: 11px; cursor: pointer; }
     .tabstrip button .n { display: block; font-size: 16px; }
     .tabstrip button.on { background: #1e3a5c; color: #fff; }
     .stats { text-align: center; font-size: 13px; font-weight: 800; color: #1e3a5c; background: #e4e8ee; padding: 7px 10px; }
@@ -44,7 +44,7 @@
     .badge { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 4px 10px; border-radius: 4px; color: #fff; background: #2f6b4a; margin-bottom: 12px; }
     .badge.bad { background: #9a3a3a; }
     .barcode-wrap { text-align: center; padding: 12px 24px 10px; border: 1px solid #d0d5dd; border-radius: 6px; background: #FFFFFF; margin: 8px 0 6px; overflow-x: auto; }
-    .barcode-wrap svg { display: block; margin: 0 auto; max-width: 100%; height: auto; background: #FFFFFF; shape-rendering: crispEdges; image-rendering: pixelated; }
+    .barcode-wrap svg { display: block; margin: 0 auto; width: auto; max-width: none; height: auto; background: #FFFFFF; shape-rendering: crispEdges; image-rendering: pixelated; }
     .barcode-human { text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 900; font-size: clamp(20px, 5vw, 28px); letter-spacing: .08em; color: #000; margin: 4px 0 8px; }
     .orderno { text-align: center; font-size: clamp(20px, 4vw, 26px); font-weight: 800; letter-spacing: .02em; margin-bottom: 6px; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
     .order-meta { text-align: left; font-size: clamp(13px, 2.6vw, 15px); font-weight: 700; color: #5a6575; margin-top: 4px; word-break: break-all; }
@@ -107,7 +107,9 @@
       height: 100%; max-height: 100%; overflow: hidden; display: flex; flex-direction: column;
       padding: 12px 14px 10px;
     }
-    body.order-open .tabstrip, body.order-open .stats { display: none; }
+    body.order-open .stats { display: none; }
+    body.order-open .tabstrip { padding: 4px 8px; }
+    body.order-open .tabstrip button { min-height: 36px; }
     body.label-ready .lock-banner { display: none; }
     body.order-open .order-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     body.order-open .tiles { max-height: none; margin-bottom: 8px; }
@@ -210,7 +212,7 @@
       <div class="sub" id="ready-sub">Connecting to live pack station…</div>
       <label class="isbn-label" for="isbn-input">ISBN</label>
       <div class="scanrow">
-        <input id="isbn-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan or type ISBN · Enter" disabled>
+        <input id="isbn-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan ISBN · Enter" disabled>
         <button type="button" class="btn primary" id="btn-camera">Camera Scan</button>
       </div>
       <div class="busy-chip" id="ready-busy"><span class="spin"></span> Saving scan…</div>
@@ -244,7 +246,7 @@
       <div id="scan-area">
         <div class="opt-hint">Optional: scan another book to mark it green. You can skip this and press the button below.</div>
         <div class="scanrow">
-          <input id="order-isbn" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Optional: scan another book · Enter">
+          <input id="order-isbn" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan another · Enter">
           <button type="button" class="btn primary" id="btn-camera2">Camera Scan</button>
         </div>
       </div>
@@ -1072,7 +1074,11 @@ function code128Bits(text) {
 }
 function drawCode128(svg, text) {
   const bits = code128Bits(text);
-  const module = 2, height = 96, quiet = 24, padY = 8;
+  const height = 96, quiet = 24, padY = 8;
+  const wrap = svg.parentElement;
+  const avail = Math.max(260, ((wrap && wrap.clientWidth) || 340) - 8);
+  let module = 3;
+  while (module > 1 && (bits.length * module + quiet * 2) > avail) module -= 1;
   const content = bits.length * module;
   const width = content + quiet * 2;
   const totalH = height + padY * 2;
