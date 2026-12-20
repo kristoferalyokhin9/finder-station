@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f5c400">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f5c400'/%3E%3C/svg%3E">
+  <title>FINDER · 111 multi orders · live sync</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #eef0f3; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2530; }
+    body { min-height: 100dvh; }
+    .test-banner { position: sticky; top: 0; z-index: 50; background: #f5c400; color: #1a1200; border-bottom: 4px solid #8a1f11; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .test-banner-text { font-weight: 900; font-size: clamp(13px, 2.6vw, 18px); letter-spacing: .01em; line-height: 1.25; }
+    .test-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .test-banner-actions button { border: 0; border-radius: 8px; font-weight: 900; font-size: 14px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+    #btn-samples { background: #1e3a5c; color: #fff; }
+    #btn-reset { background: #8a1f11; color: #fff; }
+    .station { display: flex; flex-direction: column; min-height: calc(100dvh - 64px); }
+    .hdr { background: #1e3a5c; color: #fff; min-height: 56px; display: flex; align-items: center; padding: 10px 14px; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .hdr .brand { font-weight: 800; font-size: clamp(13px, 3vw, 18px); letter-spacing: .02em; line-height: 1.2; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hdr .wait { font-size: 13px; font-weight: 700; background: #2a4a6e; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+    .station-pill { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #1e3a5c; border: 0; border-radius: 999px; padding: 6px 10px; font-weight: 800; font-size: 13px; min-height: 36px; cursor: pointer; }
+    .station-pill .sid { font-weight: 700; opacity: .7; font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #8a93a1; display: inline-block; }
+    .sync-dot.live { background: #3dcc7a; }
+    .sync-dot.err { background: #e25b4c; }
+    .tabstrip { display: flex; gap: 6px; padding: 6px 8px; background: #d9dee6; overflow-x: auto; flex-wrap: wrap; }
+    .tabstrip button { flex: 1 1 68px; min-width: 64px; min-height: 40px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; border-radius: 8px; font-weight: 800; font-size: 11px; cursor: pointer; }
+    .tabstrip button .n { display: block; font-size: 16px; }
+    .tabstrip button.on { background: #1e3a5c; color: #fff; }
+    .stats { text-align: center; font-size: 13px; font-weight: 800; color: #1e3a5c; background: #e4e8ee; padding: 7px 10px; }
+    .body { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 12px 16px 20px; }
+    .card { background: #fff; border-radius: 12px; width: min(640px, 100%); padding: 28px 28px 24px; border: 1.5px solid #1e3a5c; box-shadow: 0 2px 8px rgba(30,58,92,.08); }
+    .card.ready { text-align: center; padding: 28px 18px 24px; }
+    .icon { font-size: 48px; line-height: 1; margin-bottom: 12px; letter-spacing: -2px; color: #1e3a5c; font-weight: 800; }
+    .title { font-size: clamp(26px, 5vw, 34px); font-weight: 800; color: #1e3a5c; margin-bottom: 8px; }
+    .sub { font-size: 17px; color: #5a6575; margin-bottom: 16px; }
+    .hint { font-size: 13px; color: #8a93a1; margin-top: 12px; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 4px 10px; border-radius: 4px; color: #fff; background: #2f6b4a; margin-bottom: 12px; }
+    .badge.bad { background: #9a3a3a; }
+    .barcode-wrap { text-align: center; padding: 12px 24px 10px; border: 1px solid #d0d5dd; border-radius: 6px; background: #FFFFFF; margin: 8px 0 6px; overflow-x: auto; }
+    .barcode-wrap svg { display: block; margin: 0 auto; width: auto; max-width: none; height: auto; background: #FFFFFF; shape-rendering: crispEdges; image-rendering: pixelated; }
+    .barcode-human { text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 900; font-size: clamp(20px, 5vw, 28px); letter-spacing: .08em; color: #000; margin: 4px 0 8px; }
+    .orderno { text-align: center; font-size: clamp(20px, 4vw, 26px); font-weight: 800; letter-spacing: .02em; margin-bottom: 6px; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+    .order-meta { text-align: left; font-size: clamp(13px, 2.6vw, 15px); font-weight: 700; color: #5a6575; margin-top: 4px; word-break: break-all; }
+    .scan-hint { text-align: center; font-size: 14px; font-weight: 700; color: #b8791a; background: #fcf1dc; border: 1px solid #e2c48a; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { flex: 1; min-width: 120px; min-height: 44px; text-align: center; padding: 14px 12px; border-radius: 8px; font-weight: 700; font-size: 15px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; cursor: pointer; }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .btn.primary { background: #1e3a5c; color: #fff; }
+    .btn.danger { border-color: #9a3a3a; color: #9a3a3a; }
+    .btn.go { background: #2f6b4a; border-color: #2f6b4a; color: #fff; width: 100%; flex: none; font-size: clamp(16px, 3.2vw, 20px); padding: 18px 14px; margin-bottom: 12px; }
+    .card.err { border-color: #9a3a3a; text-align: center; }
+    .err-title { font-size: clamp(24px, 5vw, 32px); font-weight: 800; color: #9a3a3a; margin: 8px 0 12px; }
+    .isbn-line { font-size: 16px; font-weight: 700; margin-bottom: 10px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .err-body { font-size: 15px; color: #5a6575; margin-bottom: 20px; line-height: 1.45; }
+    label.isbn-label { display: block; font-size: 12px; font-weight: 700; color: #5a6575; margin-bottom: 6px; text-align: left; }
+    #isbn-input, #order-isbn {
+      width: 100%; font-size: 20px; padding: 12px 12px; border: 2px solid #1e3a5c; border-radius: 10px;
+      font-family: ui-monospace, Menlo, Consolas, monospace; text-align: center; letter-spacing: .04em; min-height: 48px;
+    }
+    #isbn-input:focus, #order-isbn:focus { outline: 3px solid #fcf1dc; border-color: #b8791a; }
+    .status-msg { min-height: 1.2em; font-size: 13px; color: #9a3a3a; margin-top: 10px; }
+    .status-msg.ok { color: #1f8a4c; }
+    .hidden { display: none !important; }
+    #screen-camera { text-align: center; padding: 20px 20px 18px; }
+    #screen-camera .title { font-size: clamp(22px, 4.5vw, 28px); margin-bottom: 10px; }
+    #cam-video { width: 100%; max-height: 55vh; border-radius: 10px; background: #111; object-fit: cover; }
+    #cam-reader { width: 100%; min-height: 240px; border-radius: 10px; overflow: hidden; }
+    #cam-reader video { border-radius: 10px !important; }
+    .cam-status { font-size: 14px; color: #5a6575; margin: 10px 0 12px; min-height: 1.2em; }
+    .card.multi { width: min(980px, 100%); padding: 20px; }
+    .mhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .mhead .orderno { text-align: left; margin: 0; }
+    .progress { font-size: clamp(20px, 4vw, 28px); font-weight: 800; color: #1e3a5c; white-space: nowrap; }
+    .progress.complete { color: #2f6b4a; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin-bottom: 10px; max-height: min(34vh, 280px); overflow-y: auto; }
+    .tile { border: 2px solid #c9ced6; background: #f3f4f6; color: #5a6575; border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.3; min-height: 74px; display: flex; flex-direction: column; }
+    .tile .bin { font-weight: 900; font-size: 15px; letter-spacing: .01em; margin-bottom: 6px; line-height: 1.2; }
+    .tile .bin span { display: block; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+    .tile .t { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; color: inherit; }
+    .tile .qty { font-weight: 800; font-size: clamp(22px, 4vw, 30px); line-height: 1.1; margin: 6px 0 2px; letter-spacing: .02em; }
+    .tile .i { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
+    .tile .pick { font-weight: 800; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; margin-top: 6px; }
+    .tile.todo { border-color: #c9ced6; background: #f3f4f6; color: #5a6575; }
+    .tile.partial { border-color: #b8791a; background: #fcf1dc; color: #6b4a10; }
+    .tile.ok { border-color: #2f6b4a; background: #2f6b4a; color: #fff; }
+    .tile.flash { outline: 3px solid #1e3a5c; }
+    .warn { display: none; background: #9a3a3a; color: #fff; font-weight: 800; text-align: center; padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 18px; }
+    .warn.show { display: block; }
+    .scanrow { display: flex; gap: 8px; margin-bottom: 12px; align-items: stretch; }
+    .scanrow input { flex: 1; min-width: 0; }
+    .scanrow .btn { flex: none; min-width: 0; padding: 10px 12px; white-space: nowrap; }
+    .lock-banner { text-align: center; font-size: 15px; font-weight: 800; color: #fff; background: #1e3a5c; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+    .lock-banner.alert { background: #9a3a3a; animation: pulse .5s 3; }
+    @keyframes pulse { 50% { transform: scale(1.03); } }
+    .action-dock { margin-top: 4px; }
+    body.order-open { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    body.order-open .station { flex: 1; min-height: 0; }
+    body.order-open .body { flex: 1; min-height: 0; overflow: hidden; padding: 8px 12px; }
+    body.order-open .card.multi {
+      height: 100%; max-height: 100%; overflow: hidden; display: flex; flex-direction: column;
+      padding: 12px 14px 10px;
+    }
+    body.order-open .stats { display: none; }
+    body.order-open .tabstrip { padding: 4px 8px; }
+    body.order-open .tabstrip button { min-height: 36px; }
+    body.label-ready .lock-banner { display: none; }
+    body.order-open .order-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    body.order-open .tiles { max-height: none; margin-bottom: 8px; }
+    body.order-open #complete-area,
+    body.order-open .action-dock { flex: none; }
+    body.order-open .action-dock { margin-top: 0; padding-top: 8px; border-top: 1px solid #e4e7ec; background: #fff; }
+    .decide { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .btn.big { flex: none; width: 100%; font-size: clamp(20px, 4.4vw, 28px); font-weight: 900; padding: 22px 14px; border-radius: 12px; border-width: 0; }
+    .btn.green { background: #1f8a4c; color: #fff; }
+    .btn.red { background: #c0392b; color: #fff; }
+    #btn-hold, #btn-release { flex: none; width: 100%; }
+    .confirm-red { border: 3px solid #c0392b; border-radius: 12px; padding: 14px; margin-top: 12px; background: #fdecea; }
+    .confirm-red .q { font-size: 18px; font-weight: 800; color: #8e1f15; margin-bottom: 10px; text-align: center; }
+    .confirm-red input { width: 100%; padding: 10px 12px; border: 1.5px solid #c0392b; border-radius: 8px; font-size: 15px; margin-bottom: 10px; }
+    .tiles.picking .tile { cursor: pointer; }
+    .tile.miss { border-color: #c0392b !important; background: #c0392b !important; color: #fff !important; }
+    .end-session { margin-top: 22px; padding-top: 16px; border-top: 1px dashed #c9ced6; }
+    .btn.end { width: 100%; flex: none; background: #fff; color: #5a6575; border-color: #8a93a1; font-size: 15px; }
+    .end-msg { font-size: 14px; font-weight: 700; color: #1f8a4c; margin-top: 8px; min-height: 1.2em; }
+    .end-msg a { color: #1e3a5c; font-weight: 800; }
+    .opt-hint { font-size: 13px; color: #5a6575; margin: -4px 0 12px; text-align: center; }
+    .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(20, 28, 40, .45); display: flex; justify-content: center; align-items: flex-end; }
+    .sheet { background: #fff; width: min(720px, 100%); overflow: auto; border-radius: 16px 16px 0 0; padding: 14px 14px 22px; box-shadow: 0 -4px 24px rgba(0,0,0,.15); }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; position: sticky; top: 0; background: #fff; padding-bottom: 8px; z-index: 1; }
+    .sheet-title { font-weight: 900; font-size: 18px; color: #1e3a5c; }
+    .sheet-intro { font-size: 14px; color: #3d4654; margin: 0 0 12px; line-height: 1.45; }
+    .sample { display: block; width: 100%; text-align: left; background: #fff; border: 1.5px solid #1e3a5c; border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; min-height: 44px; }
+    .sample-isbn { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; font-size: 18px; color: #1e3a5c; }
+    .sample-meta { display: block; font-size: 13px; font-weight: 700; color: #2f6b4a; margin-top: 2px; }
+    .sample-title { display: block; font-size: 12px; color: #5a6575; margin-top: 4px; }
+    .sample.warn-sample { border-color: #9a3a3a; }
+    .sample.warn-sample .sample-meta { color: #9a3a3a; }
+    .qrow { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 12px 2px; border-bottom: 1px solid #e4e7ec; }
+    .qord { font-weight: 800; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; color: #1e3a5c; }
+    .qmeta { color: #5a6575; font-size: 13px; margin-top: 2px; line-height: 1.35; }
+    .qclaim { color: #1e3a5c; font-weight: 800; }
+    .qrow .btn { flex: none; min-width: 0; }
+    .empty { color: #5a6575; padding: 16px 0; }
+    .busy-chip { display: none; align-items: center; gap: 8px; justify-content: center; font-size: 13px; font-weight: 800; color: #1e3a5c; margin: 8px 0; }
+    body.is-busy .busy-chip { display: flex; }
+    .spin { width: 16px; height: 16px; border: 2.5px solid #c9ced6; border-top-color: #1e3a5c; border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal-card { background: #fff; width: min(420px, calc(100% - 24px)); border-radius: 14px; padding: 18px; margin: auto; }
+    .modal-card h2 { font-size: 20px; color: #8a1f11; margin-bottom: 8px; }
+    .modal-card p { font-size: 14px; color: #3d4654; line-height: 1.45; margin-bottom: 12px; }
+    .modal-card input { width: 100%; min-height: 48px; font-size: 20px; text-align: center; letter-spacing: .12em; font-weight: 800; border: 2px solid #8a1f11; border-radius: 8px; margin-bottom: 12px; }
+    #reset-overlay { align-items: center; z-index: 60; }
+    #name-overlay { align-items: center; z-index: 60; }
+    @media (min-width: 800px) {
+      .overlay { align-items: center; }
+      .sheet { border-radius: 16px; }
+    }
+    @media (max-width: 640px) {
+      .card, .card.ready { padding: 18px 14px 16px; }
+      .card.multi { padding: 14px; }
+      .tiles { max-height: 32vh; }
+      .body { padding: 10px; }
+      .scanrow .btn { padding: 10px 10px; font-size: 13px; }
+    }
+    @media (max-height: 900px), (max-width: 700px) {
+      .btn.big { font-size: 18px; padding: 12px 10px; }
+      .btn.go { font-size: 16px; padding: 12px 10px; margin-bottom: 8px; }
+      .tile .t { -webkit-line-clamp: 2; }
+      .lock-banner { font-size: 13px; padding: 8px; margin-bottom: 8px; }
+      .mhead { margin-bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+<div class="test-banner" id="test-banner">
+  <div class="test-banner-text">111 MULTI-ORDERS PACK STATION · WMS-PICK029271 · LIVE MULTI-PHONE SYNC (Isolated from Main FINDER)</div>
+  <div class="test-banner-actions">
+    <button type="button" id="btn-samples">Sample ISBNs to test</button>
+    <button type="button" id="btn-reset">Reset All 111 Orders</button>
+  </div>
+</div>
+<div class="station">
+  <div class="hdr">
+    <div class="brand">FINDER FOR BKS4LESS · MULTI ORDERS · LIVE</div>
+    <div class="hdr-right">
+      <button type="button" class="station-pill" id="station-pill" title="Tap to rename this phone">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="station-label">This phone</span>
+        <span class="sid" id="station-id-label"></span>
+      </button>
+      <div class="wait" id="waiting-count">Multi waiting: …</div>
+    </div>
+  </div>
+  <div class="tabstrip" role="tablist">
+    <button type="button" class="tab" data-tab="waiting">Waiting <span class="n" id="tab-waiting">…</span></button>
+    <button type="button" class="tab" data-tab="in_progress">In Progress <span class="n" id="tab-in_progress">…</span></button>
+    <button type="button" class="tab" data-tab="parked">Parked <span class="n" id="tab-parked">…</span></button>
+    <button type="button" class="tab" data-tab="shipped">Shipped <span class="n" id="tab-shipped">…</span></button>
+    <button type="button" class="tab" data-tab="missing">Missing <span class="n" id="tab-missing">…</span></button>
+  </div>
+  <div class="stats" id="sandbox-stats" role="status">… / 111 orders finished · … / 340 books scanned</div>
+  <div class="body">
+    <div class="card ready" id="screen-ready">
+      <div class="icon">|||</div>
+      <div class="title">Multi orders</div>
+      <div class="sub" id="ready-sub">Connecting to live pack station…</div>
+      <label class="isbn-label" for="isbn-input">ISBN</label>
+      <div class="scanrow">
+        <input id="isbn-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan ISBN · Enter" disabled>
+        <button type="button" class="btn primary" id="btn-camera">Camera Scan</button>
+      </div>
+      <div class="busy-chip" id="ready-busy"><span class="spin"></span> Saving scan…</div>
+      <div class="status-msg" id="ready-msg" role="status"></div>
+      <div class="hint">Scan one book. FINDER opens a waiting order that still needs it. Other phones cannot claim the same order. Oldest means the earliest order date, then the lowest PP#.</div>
+      <div class="end-session">
+        <button type="button" class="btn end" id="btn-end-session">Review missing books</button>
+        <div class="end-msg" id="end-msg"></div>
+      </div>
+    </div>
+    <div class="card hidden" id="screen-camera">
+      <div class="title">Point at ISBN barcode</div>
+      <video id="cam-video" class="hidden" playsinline muted autoplay></video>
+      <div id="cam-reader" class="hidden"></div>
+      <div class="cam-status" id="cam-status">Starting camera…</div>
+      <div class="actions"><button type="button" class="btn" id="btn-cam-cancel">Cancel</button></div>
+    </div>
+    <div class="card multi hidden" id="screen-order">
+      <div class="order-main">
+      <div class="mhead">
+        <div>
+          <div class="badge">MULTI ORDER</div>
+          <div class="orderno" id="order-name"></div>
+          <div class="order-meta" id="order-meta"></div>
+        </div>
+        <div class="progress" id="progress">0 books</div>
+      </div>
+      <div class="lock-banner" id="lock-banner">Order is open on this station. Finish it with GREEN (shipped) or RED (missing) before the next order.</div>
+      <div class="warn" id="warn" role="alert"></div>
+      <div class="tiles" id="tiles"></div>
+      <div id="scan-area">
+        <div class="opt-hint">Optional: scan another book to mark it green. You can skip this and press the button below.</div>
+        <div class="scanrow">
+          <input id="order-isbn" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan another · Enter">
+          <button type="button" class="btn primary" id="btn-camera2">Camera Scan</button>
+        </div>
+      </div>
+      </div>
+      <div id="complete-area" class="hidden">
+        <div class="barcode-wrap"><svg id="order-barcode"></svg></div>
+        <div class="barcode-human" id="barcode-human"></div>
+        <div class="scan-hint">All books picked · scan this barcode with the ShipWise scanner</div>
+      </div>
+      <div class="action-dock" id="action-dock">
+      <button type="button" class="btn go" id="btn-all-picked">All books picked – show label barcode</button>
+      <div class="decide" id="decide">
+        <button type="button" class="btn" id="btn-hold">Park order</button>
+        <button type="button" class="btn danger" id="btn-release">Release back to Waiting</button>
+        <button type="button" class="btn big green hidden" id="btn-done">✔ Book shipped</button>
+        <button type="button" class="btn big red" id="btn-park">✖ Book NOT shipped – missing item</button>
+      </div>
+      <div class="confirm-red hidden" id="park-box">
+        <div class="q">Tap the missing book(s) above (they turn red), then confirm. This order comes off the live list for every phone.</div>
+        <input id="park-note" type="text" maxlength="200" placeholder="Optional short note (not on shelf, damaged…)" autocomplete="off">
+        <div class="actions">
+          <button type="button" class="btn" id="btn-park-cancel">Cancel</button>
+          <button type="button" class="btn" id="btn-park-unsure">Not sure which book</button>
+          <button type="button" class="btn big red" style="flex:2" id="btn-park-confirm" disabled>Confirm NOT shipped</button>
+        </div>
+      </div>
+      </div>
+      <div class="busy-chip" id="order-busy"><span class="spin"></span> Saving…</div>
+      <div class="status-msg" id="order-msg" role="status"></div>
+    </div>
+    <div class="card err hidden" id="screen-no">
+      <div class="badge bad">NO MATCH</div>
+      <div class="err-title" id="no-title">No multi order — put back</div>
+      <div class="isbn-line" id="no-isbn"></div>
+      <div class="err-body" id="no-body">No waiting multi-book order needs this ISBN.</div>
+      <div class="actions">
+        <button type="button" class="btn primary hidden" id="btn-resume-parked">Resume parked order</button>
+        <button type="button" class="btn primary" id="btn-scan-another">Back · scan another</button>
+      </div>
+    </div>
+    <div class="card err hidden" id="screen-fatal">
+      <div class="badge bad">LIVE SYNC</div>
+      <div class="err-title">Could not load the 111 orders</div>
+      <div class="err-body" id="fatal-body"></div>
+      <div class="actions"><button type="button" class="btn primary" id="btn-retry">Retry</button></div>
+    </div>
+  </div>
+</div>
+<div class="overlay hidden" id="overlay">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-head">
+      <div class="sheet-title" id="sheet-title"></div>
+      <button type="button" class="btn" id="sheet-close">Close</button>
+    </div>
+    <div class="status-msg" id="sheet-error"></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+<div class="overlay hidden" id="reset-overlay">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <h2 id="reset-title">Reset All 111 Orders</h2>
+    <p>This puts every live order back to waiting for every phone. Type <b>RESET</b> to confirm. Production FINDER is not changed.</p>
+    <input id="reset-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type RESET">
+    <div class="actions">
+      <button type="button" class="btn" id="btn-reset-cancel">Cancel</button>
+      <button type="button" class="btn danger" id="btn-reset-confirm" disabled>Reset all 111</button>
+    </div>
+    <div class="status-msg" id="reset-msg"></div>
+  </div>
+</div>
+<div class="overlay hidden" id="name-overlay">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="name-title">
+    <h2 id="name-title" style="color:#1e3a5c">Name this phone</h2>
+    <p>Packers can label this phone, for example Phone 1 or Phone 2. The station id stays the same.</p>
+    <input id="name-input" type="text" maxlength="24" autocomplete="off" placeholder="Phone 1">
+    <div class="actions">
+      <button type="button" class="btn" id="btn-name-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="btn-name-save">Save name</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const API = 'https://hxcbcreqkfwntzyxeuuq.supabase.co/functions/v1/test111-api';
+const STATION_KEY = 'finder_test111_station_id';
+const NAME_KEY = 'finder_test111_station_name';
+const POLL_MS = 4000;
+const LOCK_OPEN = 'Order is open on this station. Finish it with GREEN (shipped) or RED (missing) before the next order.';
+const LOCK_LABEL = 'Scan the label barcode with ShipWise, then tap GREEN or RED. Next order unlocks after you choose.';
+const LOCKED_MSG = 'LOCKED – scan ignored. Tap GREEN (shipped) or RED (missing) for this order first.';
+const STATUS_LABEL = { waiting: 'Waiting', in_progress: 'In Progress on Phones', parked: 'Parked', shipped: 'Shipped', missing: 'Missing' };
+
+const $ = (id) => document.getElementById(id);
+const norm = (r) => String(r || '').trim().toUpperCase().replace(/[^0-9X]/g, '');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function makeStationId() {
+  const hex = Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, '0');
+  return 'Phone-' + hex;
+}
+function loadStationId() {
+  try {
+    const saved = localStorage.getItem(STATION_KEY);
+    if (saved && /^Phone-[A-Z0-9]{4}$/i.test(saved)) return saved;
+    const id = makeStationId();
+    localStorage.setItem(STATION_KEY, id);
+    return id;
+  } catch (_) {
+    return makeStationId();
+  }
+}
+function loadStationName(id) {
+  try {
+    const saved = localStorage.getItem(NAME_KEY);
+    if (saved && saved.trim()) return saved.trim().slice(0, 24);
+  } catch (_) {}
+  return id;
+}
+
+const STATION = loadStationId();
+let stationName = loadStationName(STATION);
+let state = null;
+let busy = false;
+let pollTimer = 0;
+let missSel = new Set();
+let lockBuf = '';
+let sheetMode = null;
+let camTarget = 'ready';
+let camStream = null;
+let camDetector = null;
+let camRaf = 0;
+let html5Qr = null;
+let camBusy = false;
+let lastFlashId = null;
+
+function itemsOf(o) { return (o && Array.isArray(o.items)) ? o.items : []; }
+function bookCount(o) { return itemsOf(o).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
+function scannedCount(o) { return itemsOf(o).reduce((s, l) => s + (Number(l.scanned_qty) || 0), 0); }
+function allComplete(o) { return !!(o && itemsOf(o).length && itemsOf(o).every((l) => Number(l.scanned_qty) >= Number(l.qty))); }
+function currentOrder() {
+  if (!state) return null;
+  if (state.activeOrder && state.activeOrder.order_number) return state.activeOrder;
+  return (state.orders || []).find((o) => o.status === 'in_progress' && o.claimed_by === STATION) || null;
+}
+function byAge(a, b) {
+  if (a.order_date !== b.order_date) return a.order_date < b.order_date ? -1 : 1;
+  return String(a.order_number).localeCompare(String(b.order_number), undefined, { numeric: true });
+}
+function picking() { return !$('park-box').classList.contains('hidden'); }
+function labelReady() { return allComplete(currentOrder()); }
+function conflictMessage(err) {
+  const map = {
+    station_already_has_active_order: 'This phone already has an open order. Park, ship, or release it first.',
+    order_not_claimed_by_station: 'That order is not open on this phone. Another phone may have it.',
+    order_not_parked_or_already_claimed: 'That parked order was already claimed by another phone.'
+  };
+  return map[err] || (err ? String(err) : 'That action conflicted with another phone. Live state was refreshed.');
+}
+function setSync(kind) {
+  const dot = $('sync-dot');
+  dot.classList.toggle('live', kind === 'live');
+  dot.classList.toggle('err', kind === 'err');
+}
+function setBusy(on) {
+  busy = !!on;
+  document.body.classList.toggle('is-busy', busy);
+  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked'];
+  ids.forEach((id) => { const el = $(id); if (el) el.disabled = busy || (id === 'isbn-input' && !state); });
+  if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
+}
+function show(w) {
+  ['ready', 'camera', 'order', 'no', 'fatal'].forEach((k) => $('screen-' + k).classList.toggle('hidden', k !== w));
+  document.body.classList.toggle('order-open', w === 'order');
+  document.body.classList.toggle('label-ready', w === 'order' && labelReady());
+  if (w === 'ready') setTimeout(() => { const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) el.focus(); }, 50);
+  if (w === 'order' && !labelReady() && !picking()) setTimeout(() => { const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note')) el.focus(); }, 50);
+}
+function showFatal(msg) {
+  $('fatal-body').textContent = msg;
+  show('fatal');
+}
+function warn(msg) {
+  const w = $('warn');
+  w.textContent = msg || '';
+  w.classList.toggle('show', !!msg);
+  if (msg) { clearTimeout(warn.t); warn.t = setTimeout(() => w.classList.remove('show'), 6000); }
+}
+function flashLock() {
+  const lb = $('lock-banner');
+  lb.textContent = LOCKED_MSG;
+  lb.classList.remove('alert');
+  void lb.offsetWidth;
+  lb.classList.add('alert');
+}
+function orderMeta(o) {
+  const parts = [];
+  if (o.order_date) parts.push(o.order_date);
+  if (o.shipwise_id) parts.push('ShipWise ' + o.shipwise_id);
+  if (o.tiktok_order_id) parts.push('TikTok ' + o.tiktok_order_id);
+  if (o.claimed_by) parts.push('Claimed by ' + o.claimed_by);
+  return parts.join(' · ');
+}
+function captureUi() {
+  return {
+    readyVal: $('isbn-input').value,
+    orderVal: $('order-isbn').value,
+    parkNote: $('park-note').value,
+    activeId: document.activeElement && document.activeElement.id,
+    screen: ['ready', 'camera', 'order', 'no', 'fatal'].find((k) => !$('screen-' + k).classList.contains('hidden'))
+  };
+}
+function restoreUi(ui) {
+  if (!ui) return;
+  if (ui.readyVal && document.activeElement === $('isbn-input')) $('isbn-input').value = ui.readyVal;
+  else if (ui.readyVal && ui.activeId === 'isbn-input') $('isbn-input').value = ui.readyVal;
+  if (ui.orderVal && (ui.activeId === 'order-isbn' || document.activeElement === $('order-isbn'))) $('order-isbn').value = ui.orderVal;
+  if (ui.activeId === 'park-note') $('park-note').value = ui.parkNote;
+  const el = ui.activeId && $(ui.activeId);
+  if (el && typeof el.focus === 'function' && !el.disabled) {
+    try { el.focus(); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
+  }
+}
+function applyPayload(d) {
+  if (!d || !Array.isArray(d.orders)) throw new Error('Live API returned no orders.');
+  const active = d.active_order && typeof d.active_order === 'object' ? d.active_order : null;
+  state = {
+    counts: d.counts || {},
+    orders: d.orders,
+    activeOrder: active
+  };
+}
+async function apiGet() {
+  const r = await fetch(API + '?station_id=' + encodeURIComponent(STATION), { cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.ok === false) {
+    const err = new Error(d.error || ('HTTP ' + r.status));
+    err.status = r.status;
+    err.payload = d;
+    throw err;
+  }
+  return d;
+}
+async function apiPost(body) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const d = await r.json().catch(() => ({}));
+  d._status = r.status;
+  if (r.status === 409) {
+    const err = new Error(conflictMessage(d.error));
+    err.status = 409;
+    err.payload = d;
+    throw err;
+  }
+  if (!r.ok || d.ok === false) {
+    const err = new Error(d.error || ('HTTP ' + r.status));
+    err.status = r.status;
+    err.payload = d;
+    throw err;
+  }
+  return d;
+}
+function renderCounts() {
+  if (!state) return;
+  const c = state.counts || {};
+  const waiting = c.waiting ?? state.orders.filter((o) => o.status === 'waiting').length;
+  const inProgress = c.in_progress ?? state.orders.filter((o) => o.status === 'in_progress').length;
+  const parked = c.parked ?? state.orders.filter((o) => o.status === 'parked').length;
+  const shipped = c.shipped ?? state.orders.filter((o) => o.status === 'shipped').length;
+  const missing = c.missing ?? state.orders.filter((o) => o.status === 'missing').length;
+  const totalOrders = c.total ?? 111;
+  const totalBooks = c.total_units ?? 340;
+  const scanned = c.scanned_units ?? 0;
+  $('tab-waiting').textContent = String(waiting);
+  $('tab-in_progress').textContent = String(inProgress);
+  $('tab-parked').textContent = String(parked);
+  $('tab-shipped').textContent = String(shipped);
+  $('tab-missing').textContent = String(missing);
+  $('waiting-count').textContent = 'Waiting: ' + waiting + (inProgress ? ' · live ' + inProgress : '') + (parked ? ' · parked ' + parked : '');
+  const finished = shipped + missing;
+  $('sandbox-stats').textContent = finished + ' / ' + totalOrders + ' orders finished · ' + scanned + ' / ' + totalBooks + ' books scanned · ' + shipped + ' shipped';
+  document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === sheetMode));
+  if (sheetMode && sheetMode !== 'samples') fillQueue(sheetMode);
+}
+function renderStationPill() {
+  $('station-label').textContent = stationName;
+  $('station-id-label').textContent = STATION;
+}
+function render(flashId) {
+  const o = currentOrder();
+  if (!o) return;
+  if (flashId) lastFlashId = flashId;
+  const ready = allComplete(o);
+  $('order-name').textContent = o.order_number;
+  $('order-meta').textContent = orderMeta(o);
+  const total = bookCount(o);
+  const left = Math.max(0, total - scannedCount(o));
+  if (ready) $('progress').textContent = total + (total === 1 ? ' book' : ' books') + ' · ready for label';
+  else $('progress').textContent = total + (total === 1 ? ' book' : ' books') + (left ? ' · ' + left + ' still to pick' : '');
+  $('progress').classList.toggle('complete', !!ready);
+  document.body.classList.toggle('label-ready', !!ready);
+  $('tiles').innerHTML = itemsOf(o).map((l) => {
+    const done = Number(l.scanned_qty) >= Number(l.qty);
+    const partial = !done && Number(l.scanned_qty) > 0;
+    const cls = done ? 'ok' : (partial ? 'partial' : 'todo');
+    const pick = done ? 'Scanned' : (partial ? ('Still to pick · ' + l.scanned_qty + ' of ' + l.qty) : 'Still to pick');
+    const lid = String(l.id);
+    return '<div class="tile ' + cls + (missSel.has(lid) ? ' miss' : '') + (String(l.id) === String(flashId || lastFlashId) ? ' flash' : '') + '" data-lid="' + esc(lid) + '" data-isbn="' + esc(l.isbn) + '" data-qty="' + l.qty + '" data-scanned="' + l.scanned_qty + '" data-bin="' + esc(l.bin) + '">' +
+      '<div class="bin"><span>Bin</span>' + esc(l.bin) + '</div>' +
+      '<div class="t">' + esc(l.title) + '</div>' +
+      '<div class="qty">×' + l.qty + '</div>' +
+      '<div class="i">' + esc(l.isbn) + '</div>' +
+      '<div class="pick">' + pick + '</div></div>';
+  }).join('');
+  $('complete-area').classList.toggle('hidden', !ready);
+  $('scan-area').classList.toggle('hidden', !!ready);
+  $('btn-all-picked').classList.toggle('hidden', !!ready);
+  $('btn-done').classList.toggle('hidden', !ready);
+  $('tiles').classList.toggle('picking', picking());
+  $('decide').classList.toggle('hidden', picking());
+  if (picking()) $('btn-park-confirm').disabled = missSel.size === 0;
+  const lb = $('lock-banner');
+  if (ready) {
+    if (!lb.classList.contains('alert')) lb.textContent = LOCK_LABEL;
+    $('barcode-human').textContent = o.order_number;
+    try { drawCode128($('order-barcode'), o.order_number); } catch (e) { $('order-msg').textContent = 'Barcode error: ' + e.message; }
+    if (!picking()) setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
+  } else if (!lb.classList.contains('alert')) {
+    lb.textContent = LOCK_OPEN;
+  }
+  renderCounts();
+}
+function syncScreenFromState(ui) {
+  const order = currentOrder();
+  const camOpen = ui && ui.screen === 'camera';
+  if (camOpen) { renderCounts(); return; }
+  if (order) {
+    if ($('screen-order').classList.contains('hidden')) {
+      missSel = new Set();
+      lockBuf = '';
+      $('park-box').classList.add('hidden');
+      warn('');
+      $('lock-banner').classList.remove('alert');
+      show('order');
+    }
+    render();
+    restoreUi(ui);
+    return;
+  }
+  if (!$('screen-order').classList.contains('hidden')) {
+    missSel = new Set();
+    lockBuf = '';
+    $('park-box').classList.add('hidden');
+    $('park-note').value = '';
+    show('ready');
+    $('ready-msg').textContent = 'This phone no longer has an open order. Live list refreshed.';
+  }
+  renderCounts();
+  restoreUi(ui);
+}
+function oldestWaitingNeeding(isbn) {
+  return (state.orders || [])
+    .filter((o) => o.status === 'waiting' && itemsOf(o).some((l) => norm(l.isbn) === isbn && Number(l.scanned_qty) < Number(l.qty)))
+    .sort(byAge)[0] || null;
+}
+function showNoMatch(isbn) {
+  $('no-isbn').textContent = isbn;
+  const parked = (state.orders || [])
+    .filter((o) => o.status === 'parked' && itemsOf(o).some((l) => norm(l.isbn) === isbn && Number(l.scanned_qty) < Number(l.qty)))
+    .sort(byAge)[0];
+  const claimed = (state.orders || [])
+    .filter((o) => o.status === 'in_progress' && itemsOf(o).some((l) => norm(l.isbn) === isbn))
+    .sort(byAge)[0];
+  const btn = $('btn-resume-parked');
+  if (parked) {
+    $('no-title').textContent = 'Parked — not opened';
+    $('no-body').textContent = parked.order_number + ' is parked and still needs this ISBN. Parked orders do not open from a scan. Resume it, or scan a book from a waiting order.';
+    btn.classList.remove('hidden');
+    btn.dataset.resume = parked.order_number;
+    btn.textContent = 'Resume ' + parked.order_number;
+  } else if (claimed) {
+    $('no-title').textContent = 'Already claimed';
+    $('no-body').textContent = claimed.order_number + ' still needs this ISBN and is claimed by ' + (claimed.claimed_by || 'another phone') + '. Scan a book from a waiting order.';
+    btn.classList.add('hidden');
+    btn.dataset.resume = '';
+  } else {
+    $('no-title').textContent = 'No multi order — put back';
+    $('no-body').textContent = 'No waiting multi-book order needs this ISBN. Put the book back.';
+    btn.classList.add('hidden');
+    btn.dataset.resume = '';
+  }
+  show('no');
+}
+async function handleConflict(err, where) {
+  if (err && err.payload && Array.isArray(err.payload.orders)) applyPayload(err.payload);
+  else {
+    try { applyPayload(await apiPost({ action: 'state', station_id: STATION })); } catch (_) {}
+  }
+  const msg = err && err.message ? err.message : 'Conflict with another phone.';
+  if (where === 'order') $('order-msg').textContent = msg;
+  else if (where === 'sheet') $('sheet-error').textContent = msg;
+  else $('ready-msg').textContent = msg;
+  syncScreenFromState(captureUi());
+}
+async function refreshState(silent) {
+  if (busy) return;
+  const ui = captureUi();
+  try {
+    const d = silent ? await apiPost({ action: 'state', station_id: STATION }) : await apiGet();
+    applyPayload(d);
+    setSync('live');
+    if (!silent) {
+      $('ready-sub').textContent = 'Scan any one book. FINDER opens a waiting matching order.';
+      $('isbn-input').disabled = false;
+    }
+    syncScreenFromState(ui);
+  } catch (e) {
+    setSync('err');
+    if (!silent) throw e;
+    if ($('screen-ready').classList.contains('hidden') === false) $('ready-msg').textContent = 'Live refresh failed. Retrying…';
+  }
+}
+async function onReadyScan() {
+  if (busy || !state || currentOrder()) return;
+  const isbn = norm($('isbn-input').value);
+  $('ready-msg').textContent = '';
+  $('ready-msg').classList.remove('ok');
+  if (isbn.length < 10) { $('ready-msg').textContent = 'Not a valid ISBN'; return; }
+  setBusy(true);
+  try {
+    const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
+    applyPayload(d);
+    $('isbn-input').value = '';
+    if (d.result === 'matched') {
+      missSel = new Set();
+      lockBuf = '';
+      $('park-box').classList.add('hidden');
+      $('park-note').value = '';
+      $('order-msg').textContent = '';
+      warn('');
+      $('lock-banner').classList.remove('alert');
+      const scanned = itemsOf(d.order || d.active_order).find((l) => norm(l.isbn) === isbn);
+      show('order');
+      render(scanned ? scanned.id : null);
+    } else if (d.result === 'no_match') {
+      showNoMatch(isbn);
+      renderCounts();
+    } else {
+      $('ready-msg').textContent = 'Scan result: ' + (d.result || 'unknown');
+      renderCounts();
+    }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'ready');
+    else $('ready-msg').textContent = e.message || 'Scan failed';
+  } finally {
+    setBusy(false);
+    if (!currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
+  }
+}
+async function onOrderScan() {
+  const order = currentOrder();
+  if (busy || !order || labelReady()) return;
+  const isbn = norm($('order-isbn').value);
+  $('order-isbn').value = '';
+  if (isbn.length < 10) { warn('Not a valid ISBN'); return; }
+  setBusy(true);
+  try {
+    const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
+    applyPayload(d);
+    if (d.result === 'matched') {
+      warn('');
+      const scanned = itemsOf(d.order || currentOrder()).find((l) => norm(l.isbn) === isbn);
+      render(scanned ? scanned.id : null);
+    } else if (d.result === 'wrong_book') {
+      warn('WRONG BOOK — not in this order. Put it aside. (' + isbn + ')');
+      render();
+    } else if (d.result === 'already_scanned') {
+      warn('Extra copy — this book is already fully packed for this order.');
+      render();
+    } else if (d.result === 'no_match') {
+      warn('No match for ' + isbn);
+      render();
+    } else {
+      render();
+    }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'order');
+    else warn(e.message || 'Scan failed');
+  } finally {
+    setBusy(false);
+    if (currentOrder() && !labelReady()) $('order-isbn').focus();
+  }
+}
+async function runOrderAction(action, extra, after) {
+  const order = currentOrder();
+  if (busy || !order) return;
+  setBusy(true);
+  $('order-msg').textContent = '';
+  try {
+    const d = await apiPost(Object.assign({ action, station_id: STATION, order_number: order.order_number }, extra || {}));
+    applyPayload(d);
+    if (after) after(d);
+    else {
+      missSel = new Set();
+      lockBuf = '';
+      $('park-box').classList.add('hidden');
+      $('park-note').value = '';
+      $('lock-banner').classList.remove('alert');
+      renderCounts();
+      show('ready');
+    }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'order');
+    else $('order-msg').textContent = e.message || 'Action failed';
+  } finally {
+    setBusy(false);
+  }
+}
+async function onAllPicked() {
+  if (labelReady()) return;
+  await runOrderAction('complete_all', null, () => {
+    warn('');
+    $('lock-banner').classList.remove('alert');
+    render();
+  });
+}
+function shipOrder() {
+  if (!labelReady()) { $('order-msg').textContent = 'Tap "All books picked – show label barcode" first.'; return; }
+  runOrderAction('shipped');
+}
+function holdOrder() { runOrderAction('park'); }
+function releaseOrder() {
+  if (!confirm('Release this order back to Waiting? Scanned books on this order will be cleared.')) return;
+  runOrderAction('release');
+}
+function markMissing(unspecified) {
+  const order = currentOrder();
+  if (!order) return;
+  if (!unspecified && missSel.size === 0) return;
+  const picked = itemsOf(order).filter((l) => missSel.has(String(l.id))).map((l) => l.title);
+  const noteBits = [];
+  if (unspecified) noteBits.push('Book not specified.');
+  else if (picked.length) noteBits.push('Missing: ' + picked.join('; '));
+  const typed = $('park-note').value.trim();
+  if (typed) noteBits.push(typed);
+  runOrderAction('missing', { note: noteBits.join(' ').slice(0, 200) });
+}
+async function resumeOrder(orderNumber) {
+  if (!orderNumber || busy) return;
+  if (currentOrder()) {
+    $('sheet-error').textContent = 'Park, ship, or release the open order before resuming another.';
+    $('ready-msg').textContent = 'Park, ship, or release the open order before resuming another.';
+    return;
+  }
+  setBusy(true);
+  try {
+    const d = await apiPost({ action: 'resume', station_id: STATION, order_number: orderNumber });
+    applyPayload(d);
+    missSel = new Set();
+    lockBuf = '';
+    $('park-box').classList.add('hidden');
+    $('park-note').value = '';
+    $('order-msg').textContent = '';
+    warn('');
+    $('lock-banner').classList.remove('alert');
+    closeSheet();
+    show('order');
+    render();
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, sheetMode ? 'sheet' : 'ready');
+    else {
+      $('sheet-error').textContent = e.message;
+      $('ready-msg').textContent = e.message;
+    }
+  } finally { setBusy(false); }
+}
+function openReset() {
+  $('reset-input').value = '';
+  $('reset-msg').textContent = '';
+  $('btn-reset-confirm').disabled = true;
+  $('reset-overlay').classList.remove('hidden');
+  setTimeout(() => $('reset-input').focus(), 40);
+}
+function closeReset() {
+  $('reset-overlay').classList.add('hidden');
+  $('reset-input').value = '';
+}
+async function confirmReset() {
+  if ($('reset-input').value.trim() !== 'RESET') {
+    $('reset-msg').textContent = 'Type RESET to confirm.';
+    return;
+  }
+  setBusy(true);
+  $('reset-msg').textContent = '';
+  try {
+    const d = await apiPost({ action: 'reset' });
+    applyPayload(d);
+    closeReset();
+    missSel = new Set();
+    lockBuf = '';
+    $('park-box').classList.add('hidden');
+    $('isbn-input').value = '';
+    $('order-isbn').value = '';
+    $('ready-msg').classList.add('ok');
+    $('ready-msg').textContent = 'All 111 orders are waiting again.';
+    closeSheet();
+    renderCounts();
+    show('ready');
+  } catch (e) {
+    $('reset-msg').textContent = e.message || 'Reset failed';
+  } finally { setBusy(false); }
+}
+function missingReportLines(order) {
+  const items = itemsOf(order);
+  const incomplete = items.filter((l) => Number(l.scanned_qty) < Number(l.qty));
+  const lines = incomplete.length ? incomplete : items;
+  return lines.map((l) => {
+    const qty = incomplete.length
+      ? Math.max(0, Number(l.qty) - Number(l.scanned_qty || 0))
+      : (Number(l.qty) || 0);
+    return {
+      sku: l.sku || l.isbn || '',
+      isbn: l.isbn || '',
+      title: l.title || '',
+      bin: l.bin || '',
+      qty
+    };
+  });
+}
+function missingReportMailto(missing) {
+  const to = 'karina@bks4less.com,kristofer.alykohin@gmail.com';
+  const subject = 'FINDER Missing Books Report — WMS-PICK029271 (111 Multi-Orders)';
+  const parts = [
+    'FINDER Missing Books Report',
+    'WMS-PICK029271 (111 Multi-Orders)',
+    ''
+  ];
+  missing.forEach((order) => {
+    parts.push(order.order_number);
+    missingReportLines(order).forEach((line) => {
+      const skuIsbn = line.sku && line.isbn && line.sku !== line.isbn
+        ? (line.sku + ' / ' + line.isbn)
+        : (line.sku || line.isbn);
+      parts.push('  SKU/ISBN: ' + skuIsbn);
+      parts.push('  Title: ' + line.title);
+      parts.push('  Bin: ' + line.bin);
+      parts.push('  Quantity: ' + line.qty);
+    });
+    parts.push('');
+  });
+  return 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(parts.join('\n'));
+}
+function endSession() {
+  if (!state) return;
+  if (currentOrder()) { $('end-msg').style.color = '#9a3a3a'; $('end-msg').textContent = 'Finish, park, or release the open order first.'; return; }
+  const missing = state.orders.filter((o) => o.status === 'missing');
+  const books = missing.reduce((s, o) => s + bookCount(o), 0);
+  $('end-msg').style.color = '#1f8a4c';
+  if (!missing.length) {
+    $('end-msg').textContent = 'No missing books on the live list. Nothing was emailed.';
+    return;
+  }
+  const href = missingReportMailto(missing);
+  $('end-msg').innerHTML = esc(missing.length + ' missing order(s), ' + books + ' book(s).') +
+    ' <a href="' + esc(href) + '">Email Missing Books Report</a>';
+}
+function shortTitle(t) {
+  t = String(t || '');
+  return t.length > 90 ? t.slice(0, 89) + '…' : t;
+}
+function sampleRows() {
+  const map = new Map();
+  for (const order of state.orders) {
+    for (const line of itemsOf(order)) {
+      if (!map.has(line.isbn)) map.set(line.isbn, []);
+      map.get(line.isbn).push({ order, line });
+    }
+  }
+  const rows = [...map.entries()].map(([isbn, hits]) => ({ isbn, hits }));
+  const shared = rows.filter((r) => r.hits.length > 1).sort((a, b) => b.hits.length - a.hits.length || a.isbn.localeCompare(b.isbn));
+  const unique = rows.filter((r) => r.hits.length === 1).sort((a, b) => byAge(a.hits[0].order, b.hits[0].order));
+  const picks = shared.slice(0, 7);
+  if (unique[0]) picks.push(unique[0]);
+  return picks;
+}
+function fillSamples() {
+  $('sheet-title').textContent = 'Sample ISBNs to test';
+  const rows = sampleRows().map((row) => {
+    const oldest = oldestWaitingNeeding(row.isbn);
+    const title = shortTitle(row.hits[0].line.title);
+    let meta;
+    if (oldest) {
+      const line = itemsOf(oldest).find((l) => norm(l.isbn) === norm(row.isbn));
+      meta = 'Oldest waiting ' + oldest.order_number + ' · ' + oldest.order_date + ' · Bin ' + (line ? line.bin : '') + ' · in ' + row.hits.length + ' order' + (row.hits.length === 1 ? '' : 's');
+    } else {
+      meta = 'No waiting order still needs this ISBN · in ' + row.hits.length + ' order' + (row.hits.length === 1 ? '' : 's');
+    }
+    return '<button type="button" class="sample" data-isbn="' + esc(row.isbn) + '"><span class="sample-isbn">' + esc(row.isbn) + '</span><span class="sample-meta">' + esc(meta) + '</span><span class="sample-title">' + esc(title) + '</span></button>';
+  }).join('');
+  const wrong = '<button type="button" class="sample warn-sample" data-isbn="9780000000000"><span class="sample-isbn">9780000000000</span><span class="sample-meta">Not one of these 111 orders. On an open order this is the red warning. On the home screen it is no match.</span></button>';
+  $('sheet-body').innerHTML = '<p class="sheet-intro">Tap a row to scan it, the same as a wedge scanner. Two phones can scan the same ISBN and each gets a different waiting order.</p>' + rows + wrong;
+}
+function queueRow(o) {
+  let extra = scannedCount(o) + '/' + bookCount(o) + ' books · ' + (o.order_date || '');
+  if (o.shipwise_id) extra += ' · ShipWise ' + o.shipwise_id;
+  if (o.status === 'in_progress' && o.claimed_by) extra += ' · Claimed by ' + o.claimed_by;
+  if (o.missing_note) extra += ' · ' + o.missing_note;
+  const resume = o.status === 'parked'
+    ? '<button type="button" class="btn primary" data-resume="' + esc(o.order_number) + '">Resume</button>'
+    : '';
+  const claim = (o.status === 'in_progress' && o.claimed_by)
+    ? '<div class="qmeta qclaim">Claimed by ' + esc(o.claimed_by) + '</div>'
+    : '';
+  return '<div class="qrow"><div><div class="qord">' + esc(o.order_number) + '</div>' + claim + '<div class="qmeta">' + esc(extra) + '</div></div>' + resume + '</div>';
+}
+function fillQueue(status) {
+  const list = state.orders.filter((o) => o.status === status).sort(byAge);
+  const books = list.reduce((s, o) => s + bookCount(o), 0);
+  $('sheet-title').textContent = (STATUS_LABEL[status] || status) + ' · ' + list.length + ' orders · ' + books + ' books';
+  let html = '';
+  if (!list.length) html += '<div class="empty">None in this tab.</div>';
+  html += list.map((o) => queueRow(o)).join('');
+  $('sheet-body').innerHTML = html;
+}
+function positionSheet() {
+  const banner = $('test-banner');
+  const h = banner ? banner.offsetHeight : 0;
+  $('overlay').style.paddingTop = (h + 8) + 'px';
+  $('sheet').style.maxHeight = 'calc(100dvh - ' + (h + 16) + 'px)';
+}
+function openSheet() {
+  positionSheet();
+  $('sheet-error').textContent = '';
+  $('overlay').classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === sheetMode));
+}
+function closeSheet() {
+  sheetMode = null;
+  $('overlay').classList.add('hidden');
+  $('sheet-error').textContent = '';
+  document.querySelectorAll('.tab').forEach((btn) => btn.classList.remove('on'));
+  if (state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
+}
+function openTab(status) {
+  if (sheetMode === status) { closeSheet(); return; }
+  sheetMode = status;
+  fillQueue(status);
+  openSheet();
+}
+function openSamples() {
+  if (!state) return;
+  sheetMode = 'samples';
+  fillSamples();
+  openSheet();
+}
+function scanCode(raw) {
+  if (!state) return;
+  const fromSamples = sheetMode === 'samples';
+  if (fromSamples) closeSheet();
+  if (!$('screen-camera').classList.contains('hidden')) {
+    stopCamera();
+    show(camTarget === 'order' ? 'order' : 'ready');
+  }
+  const order = currentOrder();
+  const onOrder = !!(order && !$('screen-order').classList.contains('hidden'));
+  if (onOrder && (labelReady() || picking())) { flashLock(); return; }
+  if (onOrder) { $('order-isbn').value = raw; onOrderScan(); return; }
+  $('isbn-input').value = raw;
+  if (!$('screen-ready').classList.contains('hidden')) onReadyScan();
+  else { show('ready'); onReadyScan(); }
+}
+
+/* Code 128 encoder ported from JsBarcode 3.11.6 (MIT) so PP# bars match multi-orders without a CDN. */
+const BARS = [
+  11011001100, 11001101100, 11001100110, 10010011000, 10010001100,
+  10001001100, 10011001000, 10011000100, 10001100100, 11001001000,
+  11001000100, 11000100100, 10110011100, 10011011100, 10011001110,
+  10111001100, 10011101100, 10011100110, 11001110010, 11001011100,
+  11001001110, 11011100100, 11001110100, 11101101110, 11101001100,
+  11100101100, 11100100110, 11101100100, 11100110100, 11100110010,
+  11011011000, 11011000110, 11000110110, 10100011000, 10001011000,
+  10001000110, 10110001000, 10001101000, 10001100010, 11010001000,
+  11000101000, 11000100010, 10110111000, 10110001110, 10001101110,
+  10111011000, 10111000110, 10001110110, 11101110110, 11010001110,
+  11000101110, 11011101000, 11011100010, 11011101110, 11101011000,
+  11101000110, 11100010110, 11101101000, 11101100010, 11100011010,
+  11101111010, 11001000010, 11110001010, 10100110000, 10100001100,
+  10010110000, 10010000110, 10000101100, 10000100110, 10110010000,
+  10110000100, 10011010000, 10011000010, 10000110100, 10000110010,
+  11000010010, 11001010000, 11110111010, 11000010100, 10001111010,
+  10100111100, 10010111100, 10010011110, 10111100100, 10011110100,
+  10011110010, 11110100100, 11110010100, 11110010010, 11011011110,
+  11011110110, 11110110110, 10101111000, 10100011110, 10001011110,
+  10111101000, 10111100010, 11110101000, 11110100010, 10111011110,
+  10111101110, 11101011110, 11110101110, 11010000100, 11010010000,
+  11010011100, 1100011101011
+].map((n) => String(n));
+const SET_A = 0, SET_B = 1, SET_C = 2, SHIFT = 98, MODULO = 103, STOP = 106;
+const SWAP = { 101: SET_A, 100: SET_B, 99: SET_C };
+const SET_BY_CODE = { 103: SET_A, 104: SET_B, 105: SET_C };
+const A_CHARS = "[\x00-\x5F\xC8-\xCF]";
+const B_CHARS = "[\x20-\x7F\xC8-\xCF]";
+const C_CHARS = "(\xCF*[0-9]{2}\xCF*)";
+const matchSetALength = (string) => string.match(new RegExp('^' + A_CHARS + '*'))[0].length;
+const matchSetBLength = (string) => string.match(new RegExp('^' + B_CHARS + '*'))[0].length;
+const matchSetC = (string) => string.match(new RegExp('^' + C_CHARS + '*'))[0];
+function autoSelectFromAB(string, isA) {
+  const ranges = isA ? A_CHARS : B_CHARS;
+  const untilC = string.match(new RegExp('^(' + ranges + '+?)(([0-9]{2}){2,})([^0-9]|$)'));
+  if (untilC) return untilC[1] + String.fromCharCode(204) + autoSelectFromC(string.substring(untilC[1].length));
+  const chars = string.match(new RegExp('^' + ranges + '+'))[0];
+  if (chars.length === string.length) return string;
+  return chars + String.fromCharCode(isA ? 205 : 206) + autoSelectFromAB(string.substring(chars.length), !isA);
+}
+function autoSelectFromC(string) {
+  const cMatch = matchSetC(string);
+  const length = cMatch.length;
+  if (length === string.length) return string;
+  string = string.substring(length);
+  const isA = matchSetALength(string) >= matchSetBLength(string);
+  return cMatch + String.fromCharCode(isA ? 206 : 205) + autoSelectFromAB(string, isA);
+}
+function autoSelectModes(string) {
+  let newString;
+  const cLength = matchSetC(string).length;
+  if (cLength >= 2) newString = String.fromCharCode(210) + autoSelectFromC(string);
+  else {
+    const isA = matchSetALength(string) > matchSetBLength(string);
+    newString = (isA ? String.fromCharCode(208) : String.fromCharCode(209)) + autoSelectFromAB(string, isA);
+  }
+  return newString.replace(/[\xCD\xCE]([^])[\xCD\xCE]/, (match, char) => String.fromCharCode(203) + char);
+}
+function correctIndex(bytes, set) {
+  if (set === SET_A) {
+    const charCode = bytes.shift();
+    return charCode < 32 ? charCode + 64 : charCode - 32;
+  }
+  if (set === SET_B) return bytes.shift() - 32;
+  return (bytes.shift() - 48) * 10 + bytes.shift() - 48;
+}
+function encodeNext(bytes, pos, set) {
+  if (!bytes.length) return { result: '', checksum: 0 };
+  let index;
+  let nextCode;
+  if (bytes[0] >= 200) {
+    index = bytes.shift() - 105;
+    const nextSet = SWAP[index];
+    if (nextSet !== undefined) nextCode = encodeNext(bytes, pos + 1, nextSet);
+    else {
+      if ((set === SET_A || set === SET_B) && index === SHIFT) {
+        bytes[0] = (set === SET_A) ? (bytes[0] > 95 ? bytes[0] - 96 : bytes[0]) : (bytes[0] < 32 ? bytes[0] + 96 : bytes[0]);
+      }
+      nextCode = encodeNext(bytes, pos + 1, set);
+    }
+  } else {
+    index = correctIndex(bytes, set);
+    nextCode = encodeNext(bytes, pos + 1, set);
+  }
+  return { result: (BARS[index] || '') + nextCode.result, checksum: index * pos + nextCode.checksum };
+}
+function code128Bits(text) {
+  const bytes = [...autoSelectModes(text)].map((ch) => ch.charCodeAt(0));
+  const startIndex = bytes.shift() - 105;
+  if (SET_BY_CODE[startIndex] === undefined) throw new Error('Bad start code');
+  const encoded = encodeNext(bytes, 1, SET_BY_CODE[startIndex]);
+  return BARS[startIndex] + encoded.result + BARS[(encoded.checksum + startIndex) % MODULO] + BARS[STOP];
+}
+function drawCode128(svg, text) {
+  const bits = code128Bits(text);
+  const height = 96, quiet = 24, padY = 8;
+  const wrap = svg.parentElement;
+  const avail = Math.max(260, ((wrap && wrap.clientWidth) || 340) - 8);
+  let module = 3;
+  while (module > 1 && (bits.length * module + quiet * 2) > avail) module -= 1;
+  const content = bits.length * module;
+  const width = content + quiet * 2;
+  const totalH = height + padY * 2;
+  let x = 0, i = 0, rects = '';
+  while (i < bits.length) {
+    const bit = bits[i];
+    let j = i + 1;
+    while (j < bits.length && bits[j] === bit) j++;
+    const w = (j - i) * module;
+    if (bit === '1') rects += '<rect x="' + x + '" y="0" width="' + w + '" height="' + height + '"/>';
+    x += w;
+    i = j;
+  }
+  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + totalH);
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(totalH));
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Code 128 barcode ' + text);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.innerHTML = '<rect x="0" y="0" width="' + width + '" height="' + totalH + '" fill="#FFFFFF"/>' +
+    '<g transform="translate(' + quiet + ',' + padY + ')" fill="#000000">' + rects + '</g>';
+}
+
+async function stopCamera() {
+  if (camRaf) cancelAnimationFrame(camRaf);
+  camRaf = 0;
+  camDetector = null;
+  if (html5Qr) { const q = html5Qr; html5Qr = null; try { await q.stop(); } catch (_) {} try { await q.clear(); } catch (_) {} }
+  if (camStream) { try { camStream.getTracks().forEach((t) => t.stop()); } catch (_) {} camStream = null; }
+  const v = $('cam-video');
+  try { v.srcObject = null; } catch (_) {}
+  v.classList.add('hidden');
+  $('cam-reader').classList.add('hidden');
+  $('cam-reader').innerHTML = '';
+}
+function loadHtml5Qrcode() {
+  return new Promise((res, rej) => {
+    if (window.Html5Qrcode) return res();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload = res;
+    s.onerror = () => rej(new Error('Could not load scanner library'));
+    document.head.appendChild(s);
+  });
+}
+async function onDecoded(raw) {
+  if (camBusy) return;
+  camBusy = true;
+  const target = camTarget;
+  await stopCamera();
+  show(target);
+  try {
+    if (target === 'order') { $('order-isbn').value = raw; await onOrderScan(); }
+    else { $('isbn-input').value = raw; await onReadyScan(); }
+  } finally { camBusy = false; }
+}
+async function startDetector() {
+  camDetector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+  camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  const v = $('cam-video');
+  v.classList.remove('hidden');
+  v.srcObject = camStream;
+  await v.play();
+  $('cam-status').textContent = 'Aim at the book barcode';
+  const tick = async () => {
+    if (!camDetector || !camStream) return;
+    try {
+      if (v.readyState >= 2) {
+        const codes = await camDetector.detect(v);
+        if (codes && codes.length && codes[0].rawValue) { await onDecoded(codes[0].rawValue); return; }
+      }
+    } catch (_) {}
+    camRaf = requestAnimationFrame(tick);
+  };
+  camRaf = requestAnimationFrame(tick);
+}
+async function startHtml5() {
+  await loadHtml5Qrcode();
+  const r = $('cam-reader');
+  r.classList.remove('hidden');
+  r.innerHTML = '';
+  const F = Html5QrcodeSupportedFormats;
+  html5Qr = new Html5Qrcode('cam-reader', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128], verbose: false });
+  $('cam-status').textContent = 'Aim at the book barcode';
+  await html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 280, height: 140 }, aspectRatio: 1.777 }, (d) => onDecoded(d), () => {});
+}
+async function openCamera(target) {
+  camTarget = target;
+  const fail = (m) => { if (target === 'order') warn(m); else $('ready-msg').textContent = m; };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    fail('Camera not available. Type the ISBN or use a Bluetooth/USB scanner.');
+    return;
+  }
+  show('camera');
+  $('cam-status').textContent = 'Starting camera…';
+  try {
+    if ('BarcodeDetector' in window) {
+      try { await startDetector(); return; }
+      catch (e) {
+        await stopCamera();
+        if (e && e.name === 'NotAllowedError') throw e;
+      }
+    }
+    await startHtml5();
+  } catch (e) {
+    await stopCamera();
+    show(target);
+    const denied = e && e.name === 'NotAllowedError';
+    fail('Camera unavailable: ' + (denied ? 'permission denied. Type the ISBN or use a Bluetooth/USB scanner.' : ((e && e.message) || 'error')));
+  }
+}
+function startPoll() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { refreshState(true); }, POLL_MS);
+}
+function bind() {
+  $('isbn-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onReadyScan(); } });
+  $('order-isbn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onOrderScan(); } });
+  $('btn-all-picked').onclick = () => onAllPicked();
+  $('btn-done').onclick = () => shipOrder();
+  $('btn-hold').onclick = () => holdOrder();
+  $('btn-release').onclick = () => releaseOrder();
+  $('btn-park').onclick = () => {
+    if (busy || !currentOrder()) return;
+    missSel = new Set();
+    $('park-box').classList.remove('hidden');
+    $('btn-park-confirm').disabled = true;
+    render();
+  };
+  $('btn-park-cancel').onclick = () => { missSel = new Set(); $('park-box').classList.add('hidden'); render(); };
+  $('btn-park-confirm').onclick = () => { if (missSel.size) markMissing(false); };
+  $('btn-park-unsure').onclick = () => markMissing(true);
+  $('btn-scan-another').onclick = () => show('ready');
+  $('btn-resume-parked').onclick = () => resumeOrder($('btn-resume-parked').dataset.resume || '');
+  $('btn-end-session').onclick = () => endSession();
+  $('btn-reset').onclick = () => openReset();
+  $('btn-reset-cancel').onclick = () => closeReset();
+  $('btn-reset-confirm').onclick = () => confirmReset();
+  $('reset-input').addEventListener('input', () => { $('btn-reset-confirm').disabled = $('reset-input').value.trim() !== 'RESET'; });
+  $('reset-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmReset(); } });
+  $('btn-samples').onclick = () => openSamples();
+  $('btn-camera').onclick = () => openCamera('ready');
+  $('btn-camera2').onclick = () => openCamera('order');
+  $('btn-cam-cancel').onclick = async () => { await stopCamera(); show(camTarget); };
+  $('btn-retry').onclick = () => boot();
+  $('sheet-close').onclick = () => closeSheet();
+  $('overlay').addEventListener('click', (e) => { if (e.target === $('overlay')) closeSheet(); });
+  $('station-pill').onclick = () => {
+    $('name-input').value = stationName;
+    $('name-overlay').classList.remove('hidden');
+    setTimeout(() => $('name-input').focus(), 40);
+  };
+  $('btn-name-cancel').onclick = () => $('name-overlay').classList.add('hidden');
+  $('btn-name-save').onclick = () => {
+    const next = $('name-input').value.trim().slice(0, 24) || STATION;
+    stationName = next;
+    try { localStorage.setItem(NAME_KEY, stationName); } catch (_) {}
+    renderStationPill();
+    $('name-overlay').classList.add('hidden');
+  };
+  $('sheet-body').addEventListener('click', (ev) => {
+    const sample = ev.target.closest('[data-isbn]');
+    if (sample && sample.dataset.isbn) { scanCode(sample.dataset.isbn); return; }
+    const resume = ev.target.closest('[data-resume]');
+    if (resume && resume.dataset.resume) resumeOrder(resume.dataset.resume);
+  });
+  document.querySelectorAll('.tab').forEach((btn) => { btn.onclick = () => openTab(btn.dataset.tab); });
+  $('tiles').addEventListener('click', (ev) => {
+    if (!picking() || !currentOrder()) return;
+    const tile = ev.target.closest('.tile');
+    if (!tile) return;
+    const id = tile.dataset.lid;
+    if (missSel.has(id)) missSel.delete(id); else missSel.add(id);
+    $('btn-park-confirm').disabled = missSel.size === 0;
+    render();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!$('reset-overlay').classList.contains('hidden')) { closeReset(); return; }
+      if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
+      if (!$('overlay').classList.contains('hidden')) { closeSheet(); return; }
+    }
+    const order = currentOrder();
+    if (!order || $('screen-order').classList.contains('hidden')) return;
+    const tid = e.target && e.target.id;
+    if (tid === 'park-note') return;
+    if (tid === 'order-isbn' && !labelReady() && !picking()) return;
+    if (e.key === 'Enter' || e.key === ' ' || (e.key && e.key.length === 1)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Enter') {
+        if (lockBuf.length >= 6) flashLock();
+        lockBuf = '';
+      } else lockBuf += e.key;
+    }
+  }, true);
+}
+async function boot() {
+  renderStationPill();
+  try {
+    try { localStorage.removeItem('finder_test_111_multis_v1'); } catch (_) {}
+    bindOnce();
+    await refreshState(false);
+    startPoll();
+    if (currentOrder()) {
+      show('order');
+      render();
+    } else {
+      show('ready');
+    }
+  } catch (e) {
+    showFatal((e && e.message ? e.message : 'Could not reach the live pack API.') + ' Check the network and retry.');
+  }
+}
+let bound = false;
+function bindOnce() { if (!bound) { bind(); bound = true; } }
+boot();
+</script>
+</body>
+</html>
