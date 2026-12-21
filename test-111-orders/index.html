@@ -23,6 +23,8 @@
     #btn-autoprint.off { background: #5a6575; color: #fff; }
     #btn-reprint-last { background: #1e3a5c; color: #fff; }
     #btn-reprint-last:disabled { opacity: .55; cursor: not-allowed; }
+    #btn-reprint-modal { background: #1e3a5c; color: #fff; }
+    #btn-reprint-modal:disabled { opacity: .55; cursor: not-allowed; }
     #btn-print-slip { flex: none; width: 100%; margin: 0 0 8px; background: #1e3a5c; color: #fff; border-color: #1e3a5c; }
     .qrow-actions { display: flex; gap: 8px; flex: none; align-items: center; }
     .station { display: flex; flex-direction: column; min-height: calc(100dvh - 64px); }
@@ -214,6 +216,42 @@
     #reset-overlay { align-items: center; z-index: 60; }
     #name-overlay { align-items: center; z-index: 60; }
     #cover-lightbox.hidden { display: none !important; }
+    #reprint-modal { align-items: center; z-index: 80; background: rgba(10, 16, 28, .72); padding: 16px; }
+    #reprint-modal.hidden { display: none !important; }
+    .reprint-card {
+      background: #fff; width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow: auto;
+      border-radius: 14px; padding: 16px 16px 18px; box-shadow: 0 16px 48px rgba(0,0,0,.35);
+      border: 3px solid #1e3a5c; color: #1f2530;
+    }
+    .reprint-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .reprint-head h2 { font-size: 22px; font-weight: 900; color: #1e3a5c; }
+    #reprint-search {
+      width: 100%; min-height: 52px; font-size: 18px; padding: 12px 14px; border: 3px solid #1e3a5c;
+      border-radius: 10px; font-weight: 800; color: #1f2530; background: #fff; margin-bottom: 12px;
+    }
+    #reprint-search:focus { outline: 3px solid #f5c400; border-color: #1e3a5c; }
+    .reprint-section { font-size: 13px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #1e3a5c; margin: 0 0 8px; }
+    .reprint-empty { font-size: 16px; font-weight: 800; color: #5a6575; padding: 18px 4px; text-align: center; }
+    .reprint-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 10px; border: 2px solid #1e3a5c; border-radius: 10px; margin-bottom: 8px; background: #f7f9fc;
+    }
+    .reprint-ord { font-weight: 900; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; color: #1e3a5c; }
+    .reprint-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+    .reprint-count { font-size: 13px; font-weight: 800; color: #3d4654; }
+    .reprint-pill {
+      display: inline-block; font-size: 12px; font-weight: 900; letter-spacing: .03em;
+      padding: 4px 8px; border-radius: 999px; color: #fff; background: #5a6575;
+    }
+    .reprint-pill.shipped { background: #1f8a4c; }
+    .reprint-pill.parked { background: #b8791a; color: #1a1200; }
+    .reprint-pill.progress { background: #1e3a5c; }
+    .reprint-pill.waiting { background: #5a6575; }
+    .reprint-pill.bin { background: #f5c400; color: #1a1200; border: 2px solid #1e3a5c; }
+    .reprint-print-btn {
+      flex: none; min-width: 112px; min-height: 48px; background: #1e3a5c; color: #fff;
+      border: 0; border-radius: 8px; font-weight: 900; font-size: 16px; cursor: pointer; padding: 10px 14px;
+    }
     @media (min-width: 800px) {
       .overlay { align-items: center; }
       .sheet { border-radius: 16px; }
@@ -240,8 +278,9 @@
         background: #fff !important; color: #000 !important;
         font-family: Arial, Helvetica, sans-serif;
       }
-      .test-banner, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box,
+      .test-banner, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box, #reprint-modal,
       body > *:not(#packing-slip-print-root) { display: none !important; }
+      #reprint-modal { display: none !important; }
       #packing-slip-print-root {
         display: block !important;
         color: #000; background: #fff;
@@ -282,6 +321,7 @@
   <div class="test-banner-actions">
     <button type="button" id="btn-autoprint" aria-pressed="true">Auto-Print: ON</button>
     <button type="button" id="btn-reprint-last" disabled>Reprint Last</button>
+    <button type="button" id="btn-reprint-modal" disabled>Reprint PS</button>
     <button type="button" id="btn-samples">Sample ISBNs to test</button>
     <button type="button" id="btn-reset">Reset All 111 Orders</button>
   </div>
@@ -454,6 +494,17 @@
     </div>
   </div>
 </div>
+<div class="overlay hidden" id="reprint-modal">
+  <div class="reprint-card" role="dialog" aria-modal="true" aria-labelledby="reprint-title">
+    <div class="reprint-head">
+      <h2 id="reprint-title">Reprint PS</h2>
+      <button type="button" class="btn" id="btn-reprint-close">Close</button>
+    </div>
+    <input id="reprint-search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan or type PP# (e.g. 360847), Ship Bin, or ISBN…">
+    <div class="reprint-section" id="reprint-section-label">Recent Printed / Shipped</div>
+    <div id="reprint-results"></div>
+  </div>
+</div>
 <div id="packing-slip-print-root" aria-hidden="true">
   <div class="slip" id="slip-sheet">
     <div class="slip-head">
@@ -490,6 +541,7 @@ const STATION_KEY = 'finder_test111_station_id';
 const NAME_KEY = 'finder_test111_station_name';
 const AUTOPRINT_KEY = 'finder111_autoprint';
 const LAST_SLIP_KEY = 'finder111_last_slip';
+const RECENT_PRINTS_KEY = 'finder111_recent_prints';
 const POLL_MS = 4000;
 const LOCK_OPEN = 'Order is open on this station. Finish it with GREEN (shipped) or RED (missing) before the next order.';
 const LOCK_LABEL = 'Scan the label barcode with ShipWise, then tap GREEN or RED. Next order unlocks after you choose.';
@@ -707,6 +759,10 @@ function closeCoverLightbox() {
   box.classList.add('hidden');
   const img = $('cover-lightbox-img');
   if (img) { img.onerror = null; img.removeAttribute('src'); }
+  if (reprintModalOpen()) {
+    focusReprintSearch();
+    return;
+  }
   const el = scanInputForFocus();
   if (el && typeof el.focus === 'function' && !el.disabled) {
     try { el.focus(); } catch (_) {}
@@ -763,6 +819,22 @@ function saveLastSlip(orderNumber) {
   try { localStorage.setItem(LAST_SLIP_KEY, value); } catch (_) {}
   renderReprintLast();
 }
+function loadRecentPrints() {
+  try {
+    const raw = localStorage.getItem(RECENT_PRINTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((n) => String(n || '').trim()).filter(Boolean).slice(0, 10);
+  } catch (_) {
+    return [];
+  }
+}
+function saveRecentPrint(orderNumber) {
+  const value = String(orderNumber || '').trim();
+  if (!value) return;
+  const next = [value].concat(loadRecentPrints().filter((n) => n !== value)).slice(0, 10);
+  try { localStorage.setItem(RECENT_PRINTS_KEY, JSON.stringify(next)); } catch (_) {}
+}
 function renderAutoPrintToggle() {
   const btn = $('btn-autoprint');
   if (!btn) return;
@@ -774,6 +846,11 @@ function renderReprintLast() {
   const btn = $('btn-reprint-last');
   if (!btn) return;
   btn.disabled = !loadLastSlip();
+}
+function renderReprintModalBtn() {
+  const btn = $('btn-reprint-modal');
+  if (!btn) return;
+  btn.disabled = !state;
 }
 
 const STATION = loadStationId();
@@ -847,8 +924,8 @@ function setSync(kind) {
 function setBusy(on) {
   busy = !!on;
   document.body.classList.toggle('is-busy', busy);
-  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm'];
-  ids.forEach((id) => { const el = $(id); if (el) el.disabled = busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()); });
+  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-reprint-modal', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm'];
+  ids.forEach((id) => { const el = $(id); if (el) el.disabled = (id === 'btn-reprint-modal' ? !state : (busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()))); });
   document.querySelectorAll('.hold-bin, [data-edit-bin], [data-save-bin], [data-cancel-bin], [data-edit-bin-input]').forEach((el) => { el.disabled = busy; });
   if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
 }
@@ -856,8 +933,8 @@ function show(w) {
   ['ready', 'camera', 'order', 'no', 'fatal'].forEach((k) => $('screen-' + k).classList.toggle('hidden', k !== w));
   document.body.classList.toggle('order-open', w === 'order');
   document.body.classList.toggle('label-ready', w === 'order' && labelReady());
-  if (w === 'ready') setTimeout(() => { const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) focusNoScroll(el); }, 50);
-  if (w === 'order' && !labelReady() && !picking() && !holding()) setTimeout(() => { const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note') && document.activeElement !== $('hold-bin-input')) focusNoScroll(el); }, 50);
+  if (w === 'ready') setTimeout(() => { if (reprintModalOpen()) return; const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) focusNoScroll(el); }, 50);
+  if (w === 'order' && !labelReady() && !picking() && !holding()) setTimeout(() => { if (reprintModalOpen()) return; const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note') && document.activeElement !== $('hold-bin-input')) focusNoScroll(el); }, 50);
 }
 function showFatal(msg) {
   $('fatal-body').textContent = msg;
@@ -895,7 +972,9 @@ function captureUi() {
     editBinOrder: editingParkBin,
     editBinVal: editInput ? editInput.value : '',
     activeId: document.activeElement && document.activeElement.id,
-    screen: ['ready', 'camera', 'order', 'no', 'fatal'].find((k) => !$('screen-' + k).classList.contains('hidden'))
+    screen: ['ready', 'camera', 'order', 'no', 'fatal'].find((k) => !$('screen-' + k).classList.contains('hidden')),
+    reprintOpen: reprintModalOpen(),
+    reprintSearch: $('reprint-search') ? $('reprint-search').value : ''
   };
 }
 function restoreUi(ui) {
@@ -918,6 +997,18 @@ function restoreUi(ui) {
       if (editInput) editInput.value = ui.editBinVal || '';
     }
   }
+  if (ui.reprintOpen) {
+    const modal = $('reprint-modal');
+    if (modal) modal.classList.remove('hidden');
+    const search = $('reprint-search');
+    if (search && ui.reprintSearch != null) search.value = ui.reprintSearch;
+    renderReprintResults();
+    if (search && (ui.activeId === 'reprint-search' || document.activeElement === search)) {
+      focusNoScroll(search);
+      try { if (search.setSelectionRange && search.value) search.setSelectionRange(search.value.length, search.value.length); } catch (_) {}
+      return;
+    }
+  }
   const el = ui.activeId && $(ui.activeId);
   if (el && typeof el.focus === 'function' && !el.disabled) {
     try { focusNoScroll(el); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
@@ -933,6 +1024,7 @@ function applyPayload(d) {
     orders: d.orders,
     activeOrder: active
   };
+  renderReprintModalBtn();
 }
 async function apiGet() {
   const r = await fetch(API + '?station_id=' + encodeURIComponent(STATION), { cache: 'no-store' });
@@ -988,6 +1080,7 @@ function renderCounts() {
   $('sandbox-stats').textContent = finished + ' / ' + totalOrders + ' orders finished · ' + scanned + ' / ' + totalBooks + ' books scanned · ' + shipped + ' shipped';
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === sheetMode));
   if (sheetMode && sheetMode !== 'samples') fillQueue(sheetMode);
+  if (reprintModalOpen()) renderReprintResults();
 }
 function renderStationPill() {
   $('station-label').textContent = stationName;
@@ -1048,7 +1141,7 @@ function render(flashId) {
     if (!lb.classList.contains('alert')) lb.textContent = LOCK_LABEL;
     $('barcode-human').textContent = o.order_number;
     try { drawCode128($('order-barcode'), o.order_number); } catch (e) { $('order-msg').textContent = 'Barcode error: ' + e.message; }
-    if (!picking() && !holding()) setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
+    if (!picking() && !holding()) setTimeout(() => { if (reprintModalOpen()) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
   } else if (!lb.classList.contains('alert')) {
     lb.textContent = LOCK_OPEN;
   }
@@ -1184,7 +1277,7 @@ async function onReadyScan() {
     else $('ready-msg').textContent = e.message || 'Scan failed';
   } finally {
     setBusy(false);
-    if (!currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
+    if (!reprintModalOpen() && !currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
   }
   if (currentOrder()) maybeAutoPrintCompleted(currentOrder(), false);
 }
@@ -1222,7 +1315,7 @@ async function onOrderScan() {
     else warn(e.message || 'Scan failed');
   } finally {
     setBusy(false);
-    if (currentOrder() && !labelReady() && !holding()) focusNoScroll($('order-isbn'));
+    if (!reprintModalOpen() && currentOrder() && !labelReady() && !holding()) focusNoScroll($('order-isbn'));
   }
   if (matched) maybeAutoPrintCompleted(currentOrder(), wasComplete);
 }
@@ -1511,7 +1604,7 @@ function queueRow(o) {
   const resume = o.status === 'parked'
     ? '<button type="button" class="btn primary" data-resume="' + esc(o.order_number) + '">Resume</button>'
     : '';
-  const printSlip = (o.status === 'shipped')
+  const printSlip = (o.status === 'shipped' || o.status === 'parked' || o.status === 'in_progress')
     ? '<button type="button" class="btn" data-print-slip="' + esc(o.order_number) + '">Print Slip</button>'
     : '';
   const actions = (resume || printSlip) ? '<div class="qrow-actions">' + resume + printSlip + '</div>' : '';
@@ -1574,7 +1667,7 @@ function closeSheet() {
   $('overlay').classList.add('hidden');
   $('sheet-error').textContent = '';
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.remove('on'));
-  if (state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
+  if (!reprintModalOpen() && state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
 }
 function openTab(status) {
   if (sheetMode === status) { closeSheet(); return; }
@@ -1854,6 +1947,162 @@ function renderPackingSlip(order) {
   sheet.classList.toggle('slip-tight', items.length > 9);
   root.setAttribute('aria-hidden', 'false');
 }
+function reprintModalOpen() {
+  const modal = $('reprint-modal');
+  return !!(modal && !modal.classList.contains('hidden'));
+}
+function focusReprintSearch() {
+  const el = $('reprint-search');
+  if (!el) return;
+  focusNoScroll(el);
+}
+function reprintStatusLabel(status) {
+  if (status === 'shipped') return 'Shipped';
+  if (status === 'parked') return 'Parked';
+  if (status === 'in_progress') return 'In Progress';
+  if (status === 'waiting') return 'Waiting';
+  return String(status || '');
+}
+function reprintStatusClass(status) {
+  if (status === 'shipped') return 'shipped';
+  if (status === 'parked') return 'parked';
+  if (status === 'in_progress') return 'progress';
+  if (status === 'waiting') return 'waiting';
+  return '';
+}
+function booksLabel(o) {
+  const n = bookCount(o);
+  return n + (n === 1 ? ' book' : ' books');
+}
+function orderNumberKey(value) {
+  return String(value || '').trim().toUpperCase().replace(/^PP#?\s*/i, '').replace(/\s+/g, '');
+}
+function reprintQueryText(value) {
+  return String(value || '').trim();
+}
+function reprintOrderMatches(o, query) {
+  const q = reprintQueryText(query);
+  if (!q) return true;
+  const qLower = q.toLowerCase();
+  const qKey = orderNumberKey(q);
+  const orderNumber = String((o && o.order_number) || '');
+  if (orderNumber.toLowerCase().indexOf(qLower) >= 0) return true;
+  if (qKey && orderNumberKey(orderNumber).indexOf(qKey) >= 0) return true;
+  const bin = parkBinOf(o);
+  if (bin && bin.toLowerCase().indexOf(qLower) >= 0) return true;
+  return itemsOf(o).some((line) => {
+    const isbn = String((line && line.isbn) || '').toLowerCase();
+    const sku = String((line && line.sku) || '').toLowerCase();
+    const title = String((line && line.title) || '').toLowerCase();
+    return isbn.indexOf(qLower) >= 0 || sku.indexOf(qLower) >= 0 || title.indexOf(qLower) >= 0;
+  });
+}
+function exactReprintOrder(query) {
+  const qKey = orderNumberKey(query);
+  if (!qKey || !state) return null;
+  return (state.orders || []).find((o) => orderNumberKey(o.order_number) === qKey) || null;
+}
+function filteredReprintOrders(query) {
+  const q = reprintQueryText(query);
+  if (!state) return [];
+  return (state.orders || []).filter((o) => reprintOrderMatches(o, q)).slice(0, 25);
+}
+function recentReprintOrders() {
+  if (!state) return [];
+  const seen = new Set();
+  const out = [];
+  loadRecentPrints().forEach((num) => {
+    const order = findOrderByNumber(num);
+    if (!order || seen.has(order.order_number) || out.length >= 10) return;
+    seen.add(order.order_number);
+    out.push(order);
+  });
+  (state.orders || [])
+    .filter((o) => o.status === 'shipped' && !seen.has(o.order_number))
+    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
+    .forEach((o) => {
+      if (out.length >= 10) return;
+      seen.add(o.order_number);
+      out.push(o);
+    });
+  return out;
+}
+function reprintRowHtml(o) {
+  const bin = parkBinOf(o);
+  const parkedBin = o.status === 'parked' && bin
+    ? ' <span class="reprint-pill bin">SHIP BIN ' + esc(bin) + '</span>'
+    : '';
+  return '<div class="reprint-row">' +
+    '<div>' +
+      '<div class="reprint-ord">' + esc(o.order_number) + '</div>' +
+      '<div class="reprint-meta">' +
+        '<span class="reprint-pill ' + reprintStatusClass(o.status) + '">' + esc(reprintStatusLabel(o.status)) + '</span>' +
+        parkedBin +
+        '<span class="reprint-count">' + esc(booksLabel(o)) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<button type="button" class="reprint-print-btn" data-reprint-order="' + esc(o.order_number) + '">Print PS</button>' +
+  '</div>';
+}
+function renderReprintResults() {
+  const results = $('reprint-results');
+  const label = $('reprint-section-label');
+  const search = $('reprint-search');
+  if (!results || !label) return;
+  const query = search ? reprintQueryText(search.value) : '';
+  if (!query) {
+    label.textContent = 'Recent Printed / Shipped';
+    const rows = recentReprintOrders();
+    results.innerHTML = rows.length
+      ? rows.map(reprintRowHtml).join('')
+      : '<div class="reprint-empty">No recent printed or shipped orders yet. Search by PP#, Ship Bin, or ISBN.</div>';
+    return;
+  }
+  label.textContent = 'Search results';
+  const rows = filteredReprintOrders(query);
+  results.innerHTML = rows.length
+    ? rows.map(reprintRowHtml).join('')
+    : '<div class="reprint-empty">No matching order found</div>';
+}
+function openReprintModal() {
+  if (!state) return;
+  const modal = $('reprint-modal');
+  const search = $('reprint-search');
+  if (!modal || !search) return;
+  modal.classList.remove('hidden');
+  search.value = '';
+  renderReprintResults();
+  setTimeout(() => {
+    focusReprintSearch();
+    try { search.select(); } catch (_) {}
+  }, 30);
+}
+function closeReprintModal(restoreFocus) {
+  const modal = $('reprint-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  if (restoreFocus === false) return;
+  const el = scanInputForFocus();
+  if (el && typeof el.focus === 'function' && !el.disabled) focusNoScroll(el);
+}
+function printReprintOrder(orderNumber) {
+  const order = findOrderByNumber(orderNumber);
+  if (!order) return;
+  closeReprintModal(false);
+  printPackingSlip(order);
+}
+function submitReprintSearch() {
+  const search = $('reprint-search');
+  const query = search ? reprintQueryText(search.value) : '';
+  if (!query) return;
+  const exact = exactReprintOrder(query);
+  if (exact) {
+    printReprintOrder(exact.order_number);
+    return;
+  }
+  const rows = filteredReprintOrders(query);
+  if (rows.length === 1) printReprintOrder(rows[0].order_number);
+}
 function scanInputForFocus() {
   if (holding() && $('hold-bin-input') && !$('hold-bin-input').disabled) return $('hold-bin-input');
   const orderScreen = $('screen-order') && !$('screen-order').classList.contains('hidden');
@@ -1869,6 +2118,10 @@ function scanInputForFocus() {
   return readyInput;
 }
 function refocusScanAfterPrint() {
+  if (reprintModalOpen()) {
+    focusReprintSearch();
+    return;
+  }
   const el = scanInputForFocus();
   if (!el || typeof el.focus !== 'function') return;
   focusNoScroll(el);
@@ -1889,6 +2142,7 @@ function printPackingSlip(order) {
   if (!order || !order.order_number) return;
   renderPackingSlip(order);
   saveLastSlip(order.order_number);
+  saveRecentPrint(order.order_number);
   scheduleScanRefocus();
   window.print();
 }
@@ -2021,6 +2275,17 @@ function bind() {
   };
   $('btn-autoprint').onclick = () => saveAutoPrint(!autoPrintOn);
   $('btn-reprint-last').onclick = () => reprintLastSlip();
+  $('btn-reprint-modal').onclick = () => openReprintModal();
+  $('btn-reprint-close').onclick = () => closeReprintModal();
+  $('reprint-modal').addEventListener('click', (e) => { if (e.target === $('reprint-modal')) closeReprintModal(); });
+  $('reprint-search').addEventListener('input', () => renderReprintResults());
+  $('reprint-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); submitReprintSearch(); }
+  });
+  $('reprint-results').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-reprint-order]');
+    if (btn && btn.dataset.reprintOrder) printReprintOrder(btn.dataset.reprintOrder);
+  });
   $('btn-done').onclick = () => shipOrder();
   $('btn-hold').onclick = () => holdOrder();
   $('btn-hold-cancel').onclick = () => { closeHoldBox(true); render(); };
@@ -2126,16 +2391,17 @@ function bind() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (coverLightboxOpen()) { closeCoverLightbox(); return; }
+      if (reprintModalOpen()) { closeReprintModal(); return; }
       if (!$('reset-overlay').classList.contains('hidden')) { closeReset(); return; }
       if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
       if (holding()) { closeHoldBox(true); render(); return; }
       if (!$('overlay').classList.contains('hidden')) { closeSheet(); return; }
     }
-    if (coverLightboxOpen()) return;
+    if (coverLightboxOpen() || reprintModalOpen()) return;
     const order = currentOrder();
     if (!order || $('screen-order').classList.contains('hidden')) return;
     const tid = e.target && e.target.id;
-    if (tid === 'park-note' || tid === 'hold-bin-input') return;
+    if (tid === 'park-note' || tid === 'hold-bin-input' || tid === 'reprint-search') return;
     if (tid === 'order-isbn' && !labelReady() && !picking() && !holding()) return;
     if (e.key === 'Enter' || e.key === ' ' || (e.key && e.key.length === 1)) {
       e.preventDefault();
@@ -2151,6 +2417,7 @@ async function boot() {
   renderStationPill();
   renderAutoPrintToggle();
   renderReprintLast();
+  renderReprintModalBtn();
   bindPrintRefocus();
   try {
     try { localStorage.removeItem('finder_test_111_multis_v1'); } catch (_) {}
