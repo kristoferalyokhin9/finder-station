@@ -19,6 +19,12 @@
     .test-banner-actions button { border: 0; border-radius: 8px; font-weight: 900; font-size: 14px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
     #btn-samples { background: #1e3a5c; color: #fff; }
     #btn-reset { background: #8a1f11; color: #fff; }
+    #btn-autoprint { background: #1f8a4c; color: #fff; }
+    #btn-autoprint.off { background: #5a6575; color: #fff; }
+    #btn-reprint-last { background: #1e3a5c; color: #fff; }
+    #btn-reprint-last:disabled { opacity: .55; cursor: not-allowed; }
+    #btn-print-slip { flex: none; width: 100%; margin: 0 0 8px; background: #1e3a5c; color: #fff; border-color: #1e3a5c; }
+    .qrow-actions { display: flex; gap: 8px; flex: none; align-items: center; }
     .station { display: flex; flex-direction: column; min-height: calc(100dvh - 64px); }
     .hdr { background: #1e3a5c; color: #fff; min-height: 56px; display: flex; align-items: center; padding: 10px 14px; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .hdr .brand { font-weight: 800; font-size: clamp(13px, 3vw, 18px); letter-spacing: .02em; line-height: 1.2; }
@@ -176,12 +182,56 @@
       .lock-banner { font-size: 13px; padding: 8px; margin-bottom: 8px; }
       .mhead { margin-bottom: 8px; }
     }
+    #packing-slip-print-root { display: none; }
+    @media print {
+      @page { size: 4in 6in; margin: 0.18in; }
+      html, body {
+        width: 4in; height: 6in; margin: 0; padding: 0;
+        background: #fff !important; color: #000 !important;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      .test-banner, .station, .overlay, #reset-overlay, #name-overlay,
+      body > *:not(#packing-slip-print-root) { display: none !important; }
+      #packing-slip-print-root {
+        display: block !important;
+        color: #000; background: #fff;
+        font-family: Arial, Helvetica, sans-serif;
+        width: 100%;
+      }
+      #packing-slip-print-root, #packing-slip-print-root * {
+        color: #000 !important; background: #fff !important;
+        box-shadow: none !important; text-shadow: none !important;
+      }
+      .slip { width: 100%; }
+      .slip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .slip-brand { font-size: 13px; font-weight: 800; letter-spacing: .01em; }
+      .slip-doc { font-size: 13px; font-weight: 800; }
+      .slip-rule { border: 0; border-top: 2px solid #000; margin: 4px 0 6px; height: 0; }
+      .slip-order { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+      .slip-barcode { text-align: center; margin: 2px 0 6px; }
+      .slip-barcode svg { display: block; margin: 0 auto; max-width: 100%; height: auto; background: #fff; shape-rendering: crispEdges; }
+      .slip-barcode-human { text-align: center; font-family: Arial, Helvetica, sans-serif; font-weight: 800; font-size: 12px; letter-spacing: .06em; margin-top: 2px; }
+      .slip-items { width: 100%; border-collapse: collapse; margin: 0 0 6px; }
+      .slip-items th, .slip-items td { border-bottom: 1px solid #000; padding: 2px 3px; vertical-align: top; font-size: 9px; line-height: 1.2; }
+      .slip-items th { font-size: 9px; font-weight: 800; text-align: left; border-bottom: 1.5px solid #000; }
+      .slip-items .slip-qty { width: 28px; text-align: center; font-weight: 800; font-size: 11px; }
+      .slip-items .slip-sku { width: 92px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 8px; word-break: break-all; }
+      .slip-total { font-size: 11px; font-weight: 800; margin: 4px 0 8px; }
+      .slip-thanks { text-align: center; font-size: 11px; font-weight: 700; margin-top: 6px; }
+      .slip-compact .slip-items th, .slip-compact .slip-items td { font-size: 8px; padding: 1px 2px; }
+      .slip-compact .slip-items .slip-qty { font-size: 10px; }
+      .slip-tight .slip-head .slip-brand, .slip-tight .slip-head .slip-doc { font-size: 12px; }
+      .slip-tight .slip-items th, .slip-tight .slip-items td { font-size: 7.5px; padding: 1px 2px; }
+      .slip-tight .slip-barcode svg { max-height: 42px; }
+    }
   </style>
 </head>
 <body>
 <div class="test-banner" id="test-banner">
   <div class="test-banner-text">111 MULTI-ORDERS PACK STATION · WMS-PICK029271 · LIVE MULTI-PHONE SYNC (Isolated from Main FINDER)</div>
   <div class="test-banner-actions">
+    <button type="button" id="btn-autoprint" aria-pressed="true">Auto-Print: ON</button>
+    <button type="button" id="btn-reprint-last" disabled>Reprint Last</button>
     <button type="button" id="btn-samples">Sample ISBNs to test</button>
     <button type="button" id="btn-reset">Reset All 111 Orders</button>
   </div>
@@ -258,6 +308,7 @@
         <div class="scan-hint">All books picked · scan this barcode with the ShipWise scanner</div>
       </div>
       <div class="action-dock" id="action-dock">
+      <button type="button" class="btn" id="btn-print-slip">Print Packing Slip (4×6)</button>
       <button type="button" class="btn go" id="btn-all-picked">All books picked – show label barcode</button>
       <div class="decide" id="decide">
         <button type="button" class="btn" id="btn-hold">Park order</button>
@@ -329,11 +380,42 @@
     </div>
   </div>
 </div>
+<div id="packing-slip-print-root" aria-hidden="true">
+  <div class="slip" id="slip-sheet">
+    <div class="slip-head">
+      <div class="slip-brand">Books For Less</div>
+      <div class="slip-doc">Packing Slip</div>
+    </div>
+    <hr class="slip-rule">
+    <div class="slip-order">
+      <div><b>Order:</b> <span id="slip-order-number"></span></div>
+      <div><b>Date:</b> <span id="slip-order-date"></span></div>
+    </div>
+    <div class="slip-barcode">
+      <svg id="slip-barcode" shape-rendering="crispEdges"></svg>
+      <div class="slip-barcode-human" id="slip-barcode-human"></div>
+    </div>
+    <table class="slip-items">
+      <thead>
+        <tr>
+          <th class="slip-qty">Qty</th>
+          <th>Book Title</th>
+          <th class="slip-sku">ISBN / SKU</th>
+        </tr>
+      </thead>
+      <tbody id="slip-items"></tbody>
+    </table>
+    <div class="slip-total"><b>Total Books:</b> <span id="slip-total">0</span></div>
+    <div class="slip-thanks">Thank you for your order!</div>
+  </div>
+</div>
 <script>
 'use strict';
 const API = 'https://hxcbcreqkfwntzyxeuuq.supabase.co/functions/v1/test111-api';
 const STATION_KEY = 'finder_test111_station_id';
 const NAME_KEY = 'finder_test111_station_name';
+const AUTOPRINT_KEY = 'finder111_autoprint';
+const LAST_SLIP_KEY = 'finder111_last_slip';
 const POLL_MS = 4000;
 const LOCK_OPEN = 'Order is open on this station. Finish it with GREEN (shipped) or RED (missing) before the next order.';
 const LOCK_LABEL = 'Scan the label barcode with ShipWise, then tap GREEN or RED. Next order unlocks after you choose.';
@@ -366,6 +448,46 @@ function loadStationName(id) {
   } catch (_) {}
   return id;
 }
+function loadAutoPrint() {
+  try {
+    const saved = localStorage.getItem(AUTOPRINT_KEY);
+    if (saved === null || saved === '') return true;
+    return saved === '1' || saved === 'true' || saved === 'on';
+  } catch (_) {
+    return true;
+  }
+}
+function saveAutoPrint(on) {
+  autoPrintOn = !!on;
+  try { localStorage.setItem(AUTOPRINT_KEY, autoPrintOn ? '1' : '0'); } catch (_) {}
+  renderAutoPrintToggle();
+}
+function loadLastSlip() {
+  try {
+    const saved = localStorage.getItem(LAST_SLIP_KEY);
+    return saved && String(saved).trim() ? String(saved).trim() : '';
+  } catch (_) {
+    return '';
+  }
+}
+function saveLastSlip(orderNumber) {
+  const value = String(orderNumber || '').trim();
+  if (!value) return;
+  try { localStorage.setItem(LAST_SLIP_KEY, value); } catch (_) {}
+  renderReprintLast();
+}
+function renderAutoPrintToggle() {
+  const btn = $('btn-autoprint');
+  if (!btn) return;
+  btn.textContent = autoPrintOn ? 'Auto-Print: ON' : 'Auto-Print: OFF';
+  btn.classList.toggle('off', !autoPrintOn);
+  btn.setAttribute('aria-pressed', autoPrintOn ? 'true' : 'false');
+}
+function renderReprintLast() {
+  const btn = $('btn-reprint-last');
+  if (!btn) return;
+  btn.disabled = !loadLastSlip();
+}
 
 const STATION = loadStationId();
 let stationName = loadStationName(STATION);
@@ -382,6 +504,9 @@ let camRaf = 0;
 let html5Qr = null;
 let camBusy = false;
 let lastFlashId = null;
+let autoPrintOn = loadAutoPrint();
+let printFocusTimer = 0;
+let autoPrintedOrder = '';
 
 function itemsOf(o) { return (o && Array.isArray(o.items)) ? o.items : []; }
 function bookCount(o) { return itemsOf(o).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
@@ -414,8 +539,8 @@ function setSync(kind) {
 function setBusy(on) {
   busy = !!on;
   document.body.classList.toggle('is-busy', busy);
-  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked'];
-  ids.forEach((id) => { const el = $(id); if (el) el.disabled = busy || (id === 'isbn-input' && !state); });
+  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-autoprint'];
+  ids.forEach((id) => { const el = $(id); if (el) el.disabled = busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()); });
   if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
 }
 function show(w) {
@@ -708,6 +833,7 @@ async function onReadyScan() {
     setBusy(false);
     if (!currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
   }
+  if (currentOrder()) maybeAutoPrintCompleted(currentOrder(), false);
 }
 async function onOrderScan() {
   const order = currentOrder();
@@ -715,11 +841,14 @@ async function onOrderScan() {
   const isbn = norm($('order-isbn').value);
   $('order-isbn').value = '';
   if (isbn.length < 10) { warn('Not a valid ISBN'); return; }
+  const wasComplete = allComplete(order);
+  let matched = false;
   setBusy(true);
   try {
     const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
     applyPayload(d);
     if (d.result === 'matched') {
+      matched = true;
       warn('');
       const scanned = itemsOf(d.order || currentOrder()).find((l) => norm(l.isbn) === isbn);
       render(scanned ? scanned.id : null);
@@ -742,6 +871,7 @@ async function onOrderScan() {
     setBusy(false);
     if (currentOrder() && !labelReady()) $('order-isbn').focus();
   }
+  if (matched) maybeAutoPrintCompleted(currentOrder(), wasComplete);
 }
 async function runOrderAction(action, extra, after) {
   const order = currentOrder();
@@ -774,6 +904,7 @@ async function onAllPicked() {
     warn('');
     $('lock-banner').classList.remove('alert');
     render();
+    setTimeout(() => maybeAutoPrintCompleted(currentOrder(), false), 0);
   });
 }
 function shipOrder() {
@@ -960,10 +1091,14 @@ function queueRow(o) {
   const resume = o.status === 'parked'
     ? '<button type="button" class="btn primary" data-resume="' + esc(o.order_number) + '">Resume</button>'
     : '';
+  const printSlip = (o.status === 'shipped')
+    ? '<button type="button" class="btn" data-print-slip="' + esc(o.order_number) + '">Print Slip</button>'
+    : '';
+  const actions = (resume || printSlip) ? '<div class="qrow-actions">' + resume + printSlip + '</div>' : '';
   const claim = (o.status === 'in_progress' && o.claimed_by)
     ? '<div class="qmeta qclaim">Claimed by ' + esc(o.claimed_by) + '</div>'
     : '';
-  return '<div class="qrow"><div><div class="qord">' + esc(o.order_number) + '</div>' + claim + '<div class="qmeta">' + esc(extra) + '</div></div>' + resume + '</div>';
+  return '<div class="qrow"><div><div class="qord">' + esc(o.order_number) + '</div>' + claim + '<div class="qmeta">' + esc(extra) + '</div></div>' + actions + '</div>';
 }
 function fillQueue(status) {
   const list = state.orders.filter((o) => o.status === status).sort(byAge);
@@ -1147,6 +1282,194 @@ function drawCode128(svg, text) {
     '<g transform="translate(' + quiet + ',' + padY + ')" fill="#000000">' + rects + '</g>';
 }
 
+/* Pure Code 128B for the customer packing slip. Start B (104), ASCII 32–126, mod-103, Stop (106). */
+const CODE128B_PATTERNS = [
+  '11011001100', '11001101100', '11001100110', '10010011000', '10010001100',
+  '10001001100', '10011001000', '10011000100', '10001100100', '11001001000',
+  '11001000100', '11000100100', '10110011100', '10011011100', '10011001110',
+  '10111001100', '10011101100', '10011100110', '11001110010', '11001011100',
+  '11001001110', '11011100100', '11001110100', '11101101110', '11101001100',
+  '11100101100', '11100100110', '11101100100', '11100110100', '11100110010',
+  '11011011000', '11011000110', '11000110110', '10100011000', '10001011000',
+  '10001000110', '10110001000', '10001101000', '10001100010', '11010001000',
+  '11000101000', '11000100010', '10110111000', '10110001110', '10001101110',
+  '10111011000', '10111000110', '10001110110', '11101110110', '11010001110',
+  '11000101110', '11011101000', '11011100010', '11011101110', '11101011000',
+  '11101000110', '11100010110', '11101101000', '11101100010', '11100011010',
+  '11101111010', '11001000010', '11110001010', '10100110000', '10100001100',
+  '10010110000', '10010000110', '10000101100', '10000100110', '10110010000',
+  '10110000100', '10011010000', '10011000010', '10000110100', '10000110010',
+  '11000010010', '11001010000', '11110111010', '11000010100', '10001111010',
+  '10100111100', '10010111100', '10010011110', '10111100100', '10011110100',
+  '10011110010', '11110100100', '11110010100', '11110010010', '11011011110',
+  '11011110110', '11110110110', '10101111000', '10100011110', '10001011110',
+  '10111101000', '10111100010', '11110101000', '11110100010', '10111011110',
+  '10111101110', '11101011110', '11110101110', '11010000100', '11010010000',
+  '11010011100', '1100011101011'
+];
+const CODE128B_START = 104;
+const CODE128B_STOP = 106;
+function encodeCode128B(text) {
+  const raw = String(text || '');
+  if (!raw) throw new Error('Empty barcode');
+  const values = [];
+  for (let i = 0; i < raw.length; i++) {
+    const code = raw.charCodeAt(i);
+    if (code < 32 || code > 126) throw new Error('Code 128B cannot encode character');
+    values.push(code - 32);
+  }
+  let checksum = CODE128B_START;
+  for (let i = 0; i < values.length; i++) checksum += values[i] * (i + 1);
+  checksum %= 103;
+  const symbols = [CODE128B_START].concat(values, [checksum, CODE128B_STOP]);
+  const patterns = symbols.map((n) => CODE128B_PATTERNS[n]);
+  if (patterns.some((p) => !p)) throw new Error('Bad Code 128B pattern');
+  return {
+    start: CODE128B_START,
+    values,
+    checksum,
+    stop: CODE128B_STOP,
+    patterns,
+    bits: patterns.join('')
+  };
+}
+function drawSlipCode128B(svg, text) {
+  const encoded = encodeCode128B(text);
+  const bits = encoded.bits;
+  const module = 2;
+  const quietModules = 10;
+  const quiet = quietModules * module;
+  const height = 48;
+  const content = bits.length * module;
+  const width = content + quiet * 2;
+  let x = 0, i = 0, rects = '';
+  while (i < bits.length) {
+    const bit = bits[i];
+    let j = i + 1;
+    while (j < bits.length && bits[j] === bit) j++;
+    const w = (j - i) * module;
+    if (bit === '1') rects += '<rect x="' + x + '" y="0" width="' + w + '" height="' + height + '"/>';
+    x += w;
+    i = j;
+  }
+  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(height));
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', String(text));
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.innerHTML = '<rect x="0" y="0" width="' + width + '" height="' + height + '" fill="#FFFFFF"/>' +
+    '<g transform="translate(' + quiet + ',0)" fill="#000000">' + rects + '</g>';
+  return encoded;
+}
+function formatSlipDate(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return s;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const month = months[Number(m[2]) - 1];
+  if (!month) return s;
+  return month + ' ' + Number(m[3]) + ', ' + m[1];
+}
+function slipIsbnSku(line) {
+  const isbn = String((line && line.isbn) || '').trim();
+  const sku = String((line && line.sku) || '').trim();
+  if (isbn && sku && isbn !== sku) return isbn + ' / ' + sku;
+  return isbn || sku;
+}
+function findOrderByNumber(orderNumber) {
+  const want = String(orderNumber || '').trim();
+  if (!want || !state) return null;
+  if (state.activeOrder && state.activeOrder.order_number === want) return state.activeOrder;
+  return (state.orders || []).find((o) => o.order_number === want) || null;
+}
+function renderPackingSlip(order) {
+  if (!order) throw new Error('No order to print');
+  const root = $('packing-slip-print-root');
+  const sheet = $('slip-sheet');
+  const items = itemsOf(order);
+  const orderNumber = String(order.order_number || '');
+  $('slip-order-number').textContent = orderNumber;
+  $('slip-order-date').textContent = formatSlipDate(order.order_date);
+  $('slip-barcode-human').textContent = orderNumber;
+  drawSlipCode128B($('slip-barcode'), orderNumber);
+  $('slip-items').innerHTML = items.map((line) => {
+    const qty = Number(line.qty) || 0;
+    return '<tr>' +
+      '<td class="slip-qty">' + qty + '</td>' +
+      '<td>' + esc(line.title || '') + '</td>' +
+      '<td class="slip-sku">' + esc(slipIsbnSku(line)) + '</td>' +
+      '</tr>';
+  }).join('');
+  $('slip-total').textContent = String(bookCount(order));
+  sheet.classList.toggle('slip-compact', items.length > 6);
+  sheet.classList.toggle('slip-tight', items.length > 9);
+  root.setAttribute('aria-hidden', 'false');
+}
+function scanInputForFocus() {
+  const orderScreen = $('screen-order') && !$('screen-order').classList.contains('hidden');
+  const scanArea = $('scan-area');
+  if (orderScreen && scanArea && !scanArea.classList.contains('hidden')) {
+    const orderInput = $('order-isbn');
+    if (orderInput && !orderInput.disabled) return orderInput;
+  }
+  const readyScreen = $('screen-ready') && !$('screen-ready').classList.contains('hidden');
+  const readyInput = $('isbn-input');
+  if (readyScreen && readyInput && !readyInput.disabled) return readyInput;
+  if (orderScreen && $('order-isbn')) return $('order-isbn');
+  return readyInput;
+}
+function refocusScanAfterPrint() {
+  const el = scanInputForFocus();
+  if (!el || typeof el.focus !== 'function') return;
+  try { el.focus(); } catch (_) {}
+}
+function scheduleScanRefocus() {
+  clearTimeout(printFocusTimer);
+  printFocusTimer = setTimeout(refocusScanAfterPrint, 350);
+}
+function bindPrintRefocus() {
+  if (bindPrintRefocus.done) return;
+  bindPrintRefocus.done = true;
+  window.addEventListener('afterprint', () => {
+    clearTimeout(printFocusTimer);
+    refocusScanAfterPrint();
+  });
+}
+function printPackingSlip(order) {
+  if (!order || !order.order_number) return;
+  renderPackingSlip(order);
+  saveLastSlip(order.order_number);
+  scheduleScanRefocus();
+  window.print();
+}
+function printOrderSlip(orderNumber) {
+  const order = findOrderByNumber(orderNumber);
+  if (!order) {
+    const msg = 'Could not find that order to print.';
+    if ($('sheet-error')) $('sheet-error').textContent = msg;
+    $('ready-msg').textContent = msg;
+    return;
+  }
+  printPackingSlip(order);
+}
+function reprintLastSlip() {
+  const last = loadLastSlip();
+  if (!last) {
+    $('ready-msg').textContent = 'No packing slip to reprint yet.';
+    return;
+  }
+  printOrderSlip(last);
+}
+function maybeAutoPrintCompleted(order, wasComplete) {
+  if (!order || wasComplete || !allComplete(order)) return;
+  saveLastSlip(order.order_number);
+  if (!autoPrintOn) return;
+  if (autoPrintedOrder === order.order_number) return;
+  autoPrintedOrder = order.order_number;
+  printPackingSlip(order);
+}
+
 async function stopCamera() {
   if (camRaf) cancelAnimationFrame(camRaf);
   camRaf = 0;
@@ -1243,6 +1566,12 @@ function bind() {
   $('isbn-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onReadyScan(); } });
   $('order-isbn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onOrderScan(); } });
   $('btn-all-picked').onclick = () => onAllPicked();
+  $('btn-print-slip').onclick = () => {
+    const order = currentOrder();
+    if (order) printPackingSlip(order);
+  };
+  $('btn-autoprint').onclick = () => saveAutoPrint(!autoPrintOn);
+  $('btn-reprint-last').onclick = () => reprintLastSlip();
   $('btn-done').onclick = () => shipOrder();
   $('btn-hold').onclick = () => holdOrder();
   $('btn-release').onclick = () => releaseOrder();
@@ -1289,6 +1618,8 @@ function bind() {
     if (sample && sample.dataset.isbn) { scanCode(sample.dataset.isbn); return; }
     const resume = ev.target.closest('[data-resume]');
     if (resume && resume.dataset.resume) resumeOrder(resume.dataset.resume);
+    const printSlip = ev.target.closest('[data-print-slip]');
+    if (printSlip && printSlip.dataset.printSlip) printOrderSlip(printSlip.dataset.printSlip);
   });
   document.querySelectorAll('.tab').forEach((btn) => { btn.onclick = () => openTab(btn.dataset.tab); });
   $('tiles').addEventListener('click', (ev) => {
@@ -1323,6 +1654,9 @@ function bind() {
 }
 async function boot() {
   renderStationPill();
+  renderAutoPrintToggle();
+  renderReprintLast();
+  bindPrintRefocus();
   try {
     try { localStorage.removeItem('finder_test_111_multis_v1'); } catch (_) {}
     bindOnce();
