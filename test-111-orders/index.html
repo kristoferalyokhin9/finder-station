@@ -270,15 +270,176 @@
       .lock-banner { font-size: 13px; padding: 8px; margin-bottom: 8px; }
       .mhead { margin-bottom: 8px; }
     }
+    .top-chrome { display: contents; }
+    .hdr-stats { display: none; }
+    .split { display: contents; }
+    .pane-right { display: none; }
+    .queue-title { font-weight: 900; font-size: 14px; color: #1e3a5c; padding: 8px 10px 4px; }
+    .queue-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 10px; }
     #packing-slip-print-root { display: none; }
+    @media (min-width: 960px) {
+      html, body {
+        height: 100vh; overflow: hidden;
+      }
+      body {
+        height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+        min-height: 0;
+      }
+      .top-chrome {
+        display: flex; align-items: center; gap: 8px; flex: none;
+        width: min(1680px, 100%); margin: 0 auto; padding: 6px 14px 4px;
+        background: #1e3a5c; color: #fff;
+      }
+      .test-banner {
+        position: static; background: transparent; color: #fff; border: 0;
+        padding: 0; flex: none; order: 2;
+      }
+      .test-banner-text { display: none; }
+      .test-banner-actions { gap: 6px; flex-wrap: nowrap; }
+      .test-banner-actions button {
+        min-height: 32px; padding: 5px 8px; font-size: 12px; border-radius: 6px;
+      }
+      .hdr {
+        order: 1; flex: 1; min-width: 0; min-height: 0; background: transparent;
+        padding: 0; flex-wrap: nowrap; gap: 8px;
+      }
+      .hdr .brand { font-size: 14px; white-space: nowrap; }
+      .hdr-stats {
+        display: block; font-size: 12px; font-weight: 800; color: #d7e3f2;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+      }
+      .hdr-right { flex-wrap: nowrap; }
+      .station-pill { min-height: 28px; padding: 3px 8px; font-size: 12px; }
+      .hdr .wait { font-size: 12px; padding: 4px 8px; }
+      .station {
+        flex: 1; min-height: 0; width: min(1680px, 100%); margin: 0 auto;
+        padding: 6px 14px 10px; display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+        grid-template-rows: auto minmax(0, 1fr); gap: 0 12px; overflow: hidden;
+      }
+      .stats { display: none; }
+      .tabstrip {
+        grid-column: 2; grid-row: 1; padding: 6px; gap: 4px; flex-wrap: nowrap;
+        background: #d9dee6; border-radius: 10px 10px 0 0; overflow: hidden;
+      }
+      .tabstrip button {
+        flex: 1 1 0; min-width: 0; min-height: 34px; font-size: 10px; padding: 2px 2px;
+        border-radius: 6px;
+      }
+      .tabstrip button .n { font-size: 13px; }
+      .split { display: contents; }
+      .body.pane-left, .pane-left {
+        grid-column: 1; grid-row: 1 / 3; min-height: 0; overflow-y: auto;
+        display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+        padding: 0; background: transparent;
+      }
+      .pane-right {
+        display: flex; flex-direction: column; grid-column: 2; grid-row: 2;
+        min-height: 0; background: #fff; border: 1.5px solid #1e3a5c; border-top: 0;
+        border-radius: 0 0 10px 10px; overflow: hidden;
+      }
+      .queue-scroll { padding: 0 8px 8px; }
+      #queue-error { min-height: 0; margin: 0 8px; }
+      #queue-error:empty { display: none; }
+      .qrow { padding: 8px 2px; align-items: flex-start; }
+      .qord { font-size: 15px; }
+      .qmeta { font-size: 12px; }
+      .qrow .btn, .qbin .btn { min-height: 32px; padding: 5px 8px; font-size: 12px; }
+      .card, .card.ready, .card.multi, .card.err {
+        width: 100%; max-width: none; height: 100%;
+      }
+      .card.ready, .card.err, #screen-camera { height: auto; align-self: flex-start; }
+      .card.multi {
+        display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+        padding: 10px 12px 8px;
+      }
+      .order-main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+      .mhead { order: 1; margin-bottom: 6px; align-items: center; }
+      .lock-banner { order: 2; font-size: 12px; padding: 6px 8px; margin-bottom: 6px; }
+      .warn { order: 3; font-size: 14px; padding: 8px; margin-bottom: 6px; }
+      #scan-area { order: 4; }
+      .tiles { order: 5; }
+      .badge { margin-bottom: 4px; padding: 2px 8px; font-size: 11px; }
+      .orderno { font-size: 20px; }
+      .order-meta { font-size: 12px; }
+      .progress {
+        font-size: 13px; background: #e4e8ee; border-radius: 999px; padding: 4px 10px;
+      }
+      .from-ship-bin { font-size: 12px; padding: 3px 8px; margin: 0; }
+      .opt-hint { display: none; }
+      .scanrow { margin-bottom: 8px; }
+      #order-isbn, #isbn-input { min-height: 40px; font-size: 16px; padding: 8px 10px; }
+      .tiles {
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 8px; margin-bottom: 8px; max-height: none;
+      }
+      .tile { min-height: 0; padding: 8px; gap: 8px; }
+      .cover-thumb, .cover-placeholder { width: 64px; height: 88px; }
+      .tile .qty { font-size: 20px; margin: 2px 0; }
+      .tile .t { -webkit-line-clamp: 2; }
+      .tile .bin { font-size: 13px; margin-bottom: 2px; }
+      #complete-area { flex: none; }
+      .barcode-wrap { padding: 6px 10px 4px; margin: 4px 0; }
+      .barcode-human { font-size: 18px; margin: 2px 0 4px; }
+      .scan-hint { font-size: 12px; padding: 5px 8px; margin-bottom: 6px; }
+      .action-dock {
+        flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px; margin-top: 0; padding-top: 8px; border-top: 1px solid #e4e7ec; background: #fff;
+      }
+      #btn-print-slip {
+        grid-column: 1 / 4; width: auto; margin: 0; min-height: 40px; padding: 8px 8px; font-size: 13px;
+      }
+      #btn-all-picked {
+        grid-column: 4 / 7; width: auto; margin: 0; min-height: 40px; padding: 8px 8px; font-size: 13px;
+      }
+      .decide { display: contents; }
+      .decide.hidden { display: none !important; }
+      #btn-hold { grid-column: 1 / 3; width: auto; min-height: 40px; padding: 8px 6px; font-size: 13px; }
+      #btn-release { grid-column: 3 / 5; width: auto; min-height: 40px; padding: 8px 6px; font-size: 13px; }
+      #btn-park { grid-column: 5 / 7; width: auto; min-height: 40px; padding: 8px 6px; font-size: 12px; }
+      #btn-done {
+        grid-column: 4 / 7; width: auto; min-height: 40px; padding: 8px 8px; font-size: 14px;
+      }
+      #hold-box, #park-box { grid-column: 1 / -1; margin-top: 4px; }
+      .confirm-hold, .confirm-red { padding: 8px; }
+      .hold-bin { min-height: 34px; font-size: 14px; }
+      body.order-open { height: 100vh; overflow: hidden; }
+      body.order-open .station, body.order-open .body { overflow: hidden; }
+      body.order-open .station { flex: 1; min-height: 0; }
+      body.order-open .body { padding: 0; overflow-y: auto; }
+      body.order-open .card.multi { height: 100%; max-height: 100%; padding: 10px 12px 8px; }
+      body.order-open .stats { display: none; }
+      body.order-open .tabstrip { padding: 6px; }
+      body.order-open .tabstrip button { min-height: 34px; }
+      body.order-open .order-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+      body.order-open .action-dock { margin-top: 0; padding-top: 8px; }
+      body.order-open.hold-open .order-main { flex: 1 1 auto; max-height: none; overflow-y: auto; padding-bottom: 0; }
+      body.order-open.hold-open #tiles { display: grid !important; }
+      body.order-open.hold-open #lock-banner { display: block !important; }
+      body.label-ready.hold-open #lock-banner { display: none !important; }
+      body.order-open.hold-open #scan-area:not(.hidden) { display: block !important; }
+      body.order-open.hold-open #complete-area:not(.hidden) { display: block !important; }
+      body.order-open.hold-open .warn.show { display: block !important; }
+      body.order-open.hold-open .action-dock { flex: none; overflow: visible; }
+    }
+    @media (max-width: 959px) {
+      html, body { height: auto; overflow: visible; }
+      body { min-height: 100dvh; }
+      .pane-right { display: none !important; }
+    }
     @media print {
       @page { size: 4in 6in; margin: 0.18in; }
       html, body {
         width: 4in; height: 6in; margin: 0; padding: 0;
         background: #fff !important; color: #000 !important;
         font-family: Arial, Helvetica, sans-serif;
+        overflow: visible !important; display: block !important;
+        max-height: none !important;
       }
-      .test-banner, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box, #reprint-modal,
+      .top-chrome, .station, .split, .pane-left, .pane-right, .body, .card.multi {
+        height: auto !important; max-height: none !important; overflow: visible !important;
+      }
+      .test-banner, .top-chrome, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box, #reprint-modal,
       body > *:not(#packing-slip-print-root) { display: none !important; }
       #reprint-modal { display: none !important; }
       #packing-slip-print-root {
@@ -316,6 +477,7 @@
   </style>
 </head>
 <body>
+<div class="top-chrome">
 <div class="test-banner" id="test-banner">
   <div class="test-banner-text">111 MULTI-ORDERS PACK STATION · WMS-PICK029271 · LIVE MULTI-PHONE SYNC (Isolated from Main FINDER)</div>
   <div class="test-banner-actions">
@@ -326,9 +488,9 @@
     <button type="button" id="btn-reset">Reset All 111 Orders</button>
   </div>
 </div>
-<div class="station">
   <div class="hdr">
     <div class="brand">FINDER FOR BKS4LESS · MULTI ORDERS · LIVE</div>
+    <div class="hdr-stats" id="hdr-stats">… / 111 orders finished · … / 340 books scanned</div>
     <div class="hdr-right">
       <button type="button" class="station-pill" id="station-pill" title="Tap to rename this phone">
         <span class="sync-dot" id="sync-dot"></span>
@@ -338,6 +500,8 @@
       <div class="wait" id="waiting-count">Multi waiting: …</div>
     </div>
   </div>
+</div>
+<div class="station">
   <div class="tabstrip" role="tablist">
     <button type="button" class="tab" data-tab="waiting">Waiting <span class="n" id="tab-waiting">…</span></button>
     <button type="button" class="tab" data-tab="in_progress">In Progress <span class="n" id="tab-in_progress">…</span></button>
@@ -346,7 +510,8 @@
     <button type="button" class="tab" data-tab="missing">Missing <span class="n" id="tab-missing">…</span></button>
   </div>
   <div class="stats" id="sandbox-stats" role="status">… / 111 orders finished · … / 340 books scanned</div>
-  <div class="body">
+  <div class="split">
+  <div class="body pane-left" id="pane-left">
     <div class="card ready" id="screen-ready">
       <div class="icon">|||</div>
       <div class="title">Multi orders</div>
@@ -448,6 +613,12 @@
       <div class="err-body" id="fatal-body"></div>
       <div class="actions"><button type="button" class="btn primary" id="btn-retry">Retry</button></div>
     </div>
+  </div>
+  <aside class="pane-right" id="queue-pane" aria-label="Live order queue">
+    <div class="queue-title" id="queue-title">Waiting</div>
+    <div class="status-msg" id="queue-error" role="status"></div>
+    <div class="queue-scroll" id="queue-body"></div>
+  </aside>
   </div>
 </div>
 <div class="overlay hidden" id="overlay">
@@ -690,6 +861,14 @@ const SKU_IMAGES = {
 };
 
 const $ = (id) => document.getElementById(id);
+function isDesktopSplit() {
+  return !!(window.matchMedia && window.matchMedia('(min-width: 960px)').matches);
+}
+function setQueueError(msg) {
+  const text = msg || '';
+  if ($('sheet-error')) $('sheet-error').textContent = text;
+  if ($('queue-error')) $('queue-error').textContent = text;
+}
 const norm = (r) => String(r || '').trim().toUpperCase().replace(/[^0-9X]/g, '');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -861,6 +1040,10 @@ let pollTimer = 0;
 let missSel = new Set();
 let lockBuf = '';
 let sheetMode = null;
+let desktopTab = 'waiting';
+function queueTab() {
+  return isDesktopSplit() ? desktopTab : sheetMode;
+}
 let camTarget = 'ready';
 let camStream = null;
 let camDetector = null;
@@ -991,7 +1174,7 @@ function restoreUi(ui) {
   }
   if (ui.editBinOrder) {
     editingParkBin = ui.editBinOrder;
-    if (sheetMode === 'parked') {
+    if (queueTab() === 'parked') {
       fillQueue('parked');
       const editInput = document.querySelector('[data-edit-bin-input="' + ui.editBinOrder.replace(/"/g, '') + '"]');
       if (editInput) editInput.value = ui.editBinVal || '';
@@ -1077,9 +1260,13 @@ function renderCounts() {
   $('tab-missing').textContent = String(missing);
   $('waiting-count').textContent = 'Waiting: ' + waiting + (inProgress ? ' · live ' + inProgress : '') + (parked ? ' · parked ' + parked : '');
   const finished = shipped + missing;
-  $('sandbox-stats').textContent = finished + ' / ' + totalOrders + ' orders finished · ' + scanned + ' / ' + totalBooks + ' books scanned · ' + shipped + ' shipped';
-  document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === sheetMode));
-  if (sheetMode && sheetMode !== 'samples') fillQueue(sheetMode);
+  const statsText = finished + ' / ' + totalOrders + ' orders finished · ' + scanned + ' / ' + totalBooks + ' books scanned · ' + shipped + ' shipped';
+  $('sandbox-stats').textContent = statsText;
+  if ($('hdr-stats')) $('hdr-stats').textContent = statsText;
+  const tab = queueTab();
+  document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === tab));
+  if (isDesktopSplit() && state) fillQueue(desktopTab);
+  else if (sheetMode && sheetMode !== 'samples') fillQueue(sheetMode);
   if (reprintModalOpen()) renderReprintResults();
 }
 function renderStationPill() {
@@ -1220,7 +1407,7 @@ async function handleConflict(err, where) {
   }
   const msg = err && err.message ? err.message : 'Conflict with another phone.';
   if (where === 'order') $('order-msg').textContent = msg;
-  else if (where === 'sheet') $('sheet-error').textContent = msg;
+  else if (where === 'sheet') setQueueError(msg);
   else $('ready-msg').textContent = msg;
   syncScreenFromState(captureUi());
 }
@@ -1398,10 +1585,19 @@ function openHoldBox() {
   render();
   const dock = $('action-dock');
   const box = $('hold-box');
+  if (box) {
+    try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { try { box.scrollIntoView(false); } catch (__) {} }
+  }
   if (dock && box) {
     const dockRect = dock.getBoundingClientRect();
     const boxRect = box.getBoundingClientRect();
     if (boxRect.bottom > dockRect.bottom) dock.scrollTop += (boxRect.bottom - dockRect.bottom + 8);
+  }
+  const pane = $('pane-left');
+  if (pane && box) {
+    const paneRect = pane.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    if (boxRect.bottom > paneRect.bottom) pane.scrollTop += (boxRect.bottom - paneRect.bottom + 8);
   }
   setTimeout(() => { const el = $('hold-bin-input'); if (el && !el.disabled) focusNoScroll(el); }, 40);
 }
@@ -1442,7 +1638,7 @@ function markMissing(unspecified) {
 async function resumeOrder(orderNumber) {
   if (!orderNumber || busy) return;
   if (currentOrder()) {
-    $('sheet-error').textContent = 'Park, ship, or release the open order before resuming another.';
+    setQueueError('Park, ship, or release the open order before resuming another.');
     $('ready-msg').textContent = 'Park, ship, or release the open order before resuming another.';
     return;
   }
@@ -1464,7 +1660,7 @@ async function resumeOrder(orderNumber) {
   } catch (e) {
     if (e.status === 409) await handleConflict(e, sheetMode ? 'sheet' : 'ready');
     else {
-      $('sheet-error').textContent = e.message;
+      setQueueError(e.message);
       $('ready-msg').textContent = e.message;
     }
   } finally { setBusy(false); }
@@ -1626,28 +1822,36 @@ async function saveParkBin(orderNumber) {
   const input = document.querySelector('[data-edit-bin-input="' + String(orderNumber).replace(/"/g, '') + '"]');
   const bin = input ? String(input.value || '').trim().slice(0, 64) : '';
   setBusy(true);
-  $('sheet-error').textContent = '';
+  setQueueError('');
   try {
     const d = await apiPost({ action: 'set_park_bin', station_id: STATION, order_number: orderNumber, park_bin: bin || null });
     applyPayload(d);
     editingParkBin = '';
     renderCounts();
-    if (sheetMode === 'parked') fillQueue('parked');
+    if (queueTab() === 'parked') fillQueue('parked');
   } catch (e) {
     if (e.status === 409) await handleConflict(e, 'sheet');
-    else $('sheet-error').textContent = e.message || 'Could not update Ship Bin #';
+    else setQueueError(e.message || 'Could not update Ship Bin #');
   } finally {
     setBusy(false);
   }
 }
 function fillQueue(status) {
+  if (!state) return;
   const list = state.orders.filter((o) => o.status === status).sort(byAge);
   const books = list.reduce((s, o) => s + bookCount(o), 0);
-  $('sheet-title').textContent = (STATUS_LABEL[status] || status) + ' · ' + list.length + ' orders · ' + books + ' books';
+  const title = (STATUS_LABEL[status] || status) + ' · ' + list.length + ' orders · ' + books + ' books';
   let html = '';
   if (!list.length) html += '<div class="empty">None in this tab.</div>';
   html += list.map((o) => queueRow(o)).join('');
-  $('sheet-body').innerHTML = html;
+  if (isDesktopSplit()) {
+    if ($('queue-title')) $('queue-title').textContent = title;
+    if ($('queue-body')) $('queue-body').innerHTML = html;
+  }
+  if (!isDesktopSplit() || sheetMode === status) {
+    $('sheet-title').textContent = title;
+    $('sheet-body').innerHTML = html;
+  }
 }
 function positionSheet() {
   const banner = $('test-banner');
@@ -1665,15 +1869,34 @@ function closeSheet() {
   sheetMode = null;
   editingParkBin = '';
   $('overlay').classList.add('hidden');
-  $('sheet-error').textContent = '';
-  document.querySelectorAll('.tab').forEach((btn) => btn.classList.remove('on'));
+  setQueueError('');
+  const tab = queueTab();
+  document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', !!(tab && btn.dataset.tab === tab)));
   if (!reprintModalOpen() && state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
 }
 function openTab(status) {
+  if (isDesktopSplit()) {
+    desktopTab = status;
+    editingParkBin = '';
+    setQueueError('');
+    fillQueue(status);
+    document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === status));
+    return;
+  }
   if (sheetMode === status) { closeSheet(); return; }
   sheetMode = status;
   fillQueue(status);
   openSheet();
+}
+function syncDesktopQueue() {
+  if (!isDesktopSplit()) return;
+  if (sheetMode && sheetMode !== 'samples') {
+    desktopTab = sheetMode;
+    sheetMode = null;
+    $('overlay').classList.add('hidden');
+  }
+  if (state) fillQueue(desktopTab);
+  document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === desktopTab));
 }
 function openSamples() {
   if (!state) return;
@@ -2150,7 +2373,7 @@ function printOrderSlip(orderNumber) {
   const order = findOrderByNumber(orderNumber);
   if (!order) {
     const msg = 'Could not find that order to print.';
-    if ($('sheet-error')) $('sheet-error').textContent = msg;
+    setQueueError(msg);
     $('ready-msg').textContent = msg;
     return;
   }
@@ -2307,6 +2530,10 @@ function bind() {
     $('park-box').classList.remove('hidden');
     $('btn-park-confirm').disabled = true;
     render();
+    const box = $('park-box');
+    if (box) {
+      try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { try { box.scrollIntoView(false); } catch (__) {} }
+    }
   };
   $('btn-park-cancel').onclick = () => { missSel = new Set(); $('park-box').classList.add('hidden'); render(); };
   $('btn-park-confirm').onclick = () => { if (missSel.size) markMissing(false); };
@@ -2339,7 +2566,7 @@ function bind() {
     renderStationPill();
     $('name-overlay').classList.add('hidden');
   };
-  $('sheet-body').addEventListener('click', (ev) => {
+  function onQueueHostClick(ev) {
     const sample = ev.target.closest('[data-isbn]');
     if (sample && sample.dataset.isbn) { scanCode(sample.dataset.isbn); return; }
     const resume = ev.target.closest('[data-resume]');
@@ -2349,7 +2576,7 @@ function bind() {
     const editBin = ev.target.closest('[data-edit-bin]');
     if (editBin && editBin.dataset.editBin) {
       editingParkBin = editBin.dataset.editBin;
-      if (sheetMode === 'parked') fillQueue('parked');
+      if (queueTab() === 'parked') fillQueue('parked');
       const input = document.querySelector('[data-edit-bin-input="' + editingParkBin.replace(/"/g, '') + '"]');
       if (input) { input.focus(); input.select(); }
       return;
@@ -2359,15 +2586,22 @@ function bind() {
     const cancelBin = ev.target.closest('[data-cancel-bin]');
     if (cancelBin) {
       editingParkBin = '';
-      if (sheetMode === 'parked') fillQueue('parked');
+      if (queueTab() === 'parked') fillQueue('parked');
     }
-  });
-  $('sheet-body').addEventListener('keydown', (ev) => {
+  }
+  function onQueueHostKey(ev) {
     const input = ev.target.closest('[data-edit-bin-input]');
     if (!input) return;
     if (ev.key === 'Enter') { ev.preventDefault(); saveParkBin(input.dataset.editBinInput); }
-    if (ev.key === 'Escape') { ev.preventDefault(); editingParkBin = ''; if (sheetMode === 'parked') fillQueue('parked'); }
-  });
+    if (ev.key === 'Escape') { ev.preventDefault(); editingParkBin = ''; if (queueTab() === 'parked') fillQueue('parked'); }
+  }
+  $('sheet-body').addEventListener('click', onQueueHostClick);
+  $('sheet-body').addEventListener('keydown', onQueueHostKey);
+  if ($('queue-body')) {
+    $('queue-body').addEventListener('click', onQueueHostClick);
+    $('queue-body').addEventListener('keydown', onQueueHostKey);
+  }
+  window.addEventListener('resize', () => { syncDesktopQueue(); });
   document.querySelectorAll('.tab').forEach((btn) => { btn.onclick = () => openTab(btn.dataset.tab); });
   $('tiles').addEventListener('click', (ev) => {
     const cover = ev.target.closest('[data-cover-sku]');
@@ -2423,6 +2657,7 @@ async function boot() {
     try { localStorage.removeItem('finder_test_111_multis_v1'); } catch (_) {}
     bindOnce();
     await refreshState(false);
+    syncDesktopQueue();
     startPoll();
     if (currentOrder()) {
       show('order');
