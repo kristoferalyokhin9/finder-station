@@ -85,14 +85,38 @@
     .mhead .orderno { text-align: left; margin: 0; }
     .progress { font-size: clamp(20px, 4vw, 28px); font-weight: 800; color: #1e3a5c; white-space: nowrap; }
     .progress.complete { color: #2f6b4a; }
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin-bottom: 10px; max-height: min(34vh, 280px); overflow-y: auto; }
-    .tile { border: 2px solid #c9ced6; background: #f3f4f6; color: #5a6575; border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.3; min-height: 74px; display: flex; flex-direction: column; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; max-height: min(34vh, 280px); overflow-y: auto; }
+    .tile { border: 2px solid #c9ced6; background: #f3f4f6; color: #5a6575; border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.3; min-height: 124px; display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
+    .tile-body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
     .tile .bin { font-weight: 900; font-size: 15px; letter-spacing: .01em; margin-bottom: 6px; line-height: 1.2; }
     .tile .bin span { display: block; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
     .tile .t { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; color: inherit; }
     .tile .qty { font-weight: 800; font-size: clamp(22px, 4vw, 30px); line-height: 1.1; margin: 6px 0 2px; letter-spacing: .02em; }
     .tile .i { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
     .tile .pick { font-weight: 800; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; margin-top: 6px; }
+    .cover-thumb, .cover-placeholder {
+      width: 76px; height: 104px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px;
+      border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0;
+    }
+    .cover-thumb { display: block; cursor: zoom-in; }
+    .cover-placeholder {
+      display: flex; align-items: center; justify-content: center; color: #8a93a1;
+      font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; text-align: center; line-height: 1.2;
+    }
+    #cover-lightbox { align-items: center; z-index: 70; background: rgba(12, 16, 24, .72); padding: 16px; }
+    .cover-lightbox-card {
+      background: #fff; width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto;
+      border-radius: 14px; padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.28); text-align: center;
+    }
+    #cover-lightbox-img {
+      display: block; margin: 0 auto 12px; max-width: 100%; max-height: min(62vh, 560px);
+      object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid rgba(0,0,0,0.12);
+    }
+    #cover-lightbox-title { font-size: 18px; font-weight: 800; color: #1e3a5c; margin-bottom: 6px; line-height: 1.3; }
+    #cover-lightbox-sku { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; color: #5a6575; margin-bottom: 12px; word-break: break-all; }
+    .cover-lightbox-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .cover-lightbox-actions .btn { flex: 1 1 140px; }
+    #cover-lightbox-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
     .tile.todo { border-color: #c9ced6; background: #f3f4f6; color: #5a6575; }
     .tile.partial { border-color: #b8791a; background: #fcf1dc; color: #6b4a10; }
     .tile.ok { border-color: #2f6b4a; background: #2f6b4a; color: #fff; }
@@ -164,6 +188,7 @@
     .modal-card input { width: 100%; min-height: 48px; font-size: 20px; text-align: center; letter-spacing: .12em; font-weight: 800; border: 2px solid #8a1f11; border-radius: 8px; margin-bottom: 12px; }
     #reset-overlay { align-items: center; z-index: 60; }
     #name-overlay { align-items: center; z-index: 60; }
+    #cover-lightbox.hidden { display: none !important; }
     @media (min-width: 800px) {
       .overlay { align-items: center; }
       .sheet { border-radius: 16px; }
@@ -190,7 +215,7 @@
         background: #fff !important; color: #000 !important;
         font-family: Arial, Helvetica, sans-serif;
       }
-      .test-banner, .station, .overlay, #reset-overlay, #name-overlay,
+      .test-banner, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox,
       body > *:not(#packing-slip-print-root) { display: none !important; }
       #packing-slip-print-root {
         display: block !important;
@@ -380,6 +405,17 @@
     </div>
   </div>
 </div>
+<div class="overlay hidden" id="cover-lightbox" role="dialog" aria-modal="true" aria-labelledby="cover-lightbox-title">
+  <div class="cover-lightbox-card">
+    <img id="cover-lightbox-img" alt="">
+    <div id="cover-lightbox-title"></div>
+    <div id="cover-lightbox-sku"></div>
+    <div class="cover-lightbox-actions">
+      <a class="btn primary" id="cover-lightbox-link" href="#" target="_blank" rel="noopener">Open image in new tab</a>
+      <button type="button" class="btn" id="cover-lightbox-close">Close</button>
+    </div>
+  </div>
+</div>
 <div id="packing-slip-print-root" aria-hidden="true">
   <div class="slip" id="slip-sheet">
     <div class="slip-head">
@@ -422,9 +458,222 @@ const LOCK_LABEL = 'Scan the label barcode with ShipWise, then tap GREEN or RED.
 const LOCKED_MSG = 'LOCKED – scan ignored. Tap GREEN (shipped) or RED (missing) for this order first.';
 const STATUS_LABEL = { waiting: 'Waiting', in_progress: 'In Progress on Phones', parked: 'Parked', shipped: 'Shipped', missing: 'Missing' };
 
+const SKU_IMAGES = {
+  "429-764-003-065": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/NC1.png?v=1776278336",
+  "9781250160492": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2519853482633.jpg?v=1774863771",
+  "9781368055406": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1865813482675.jpg?v=1774862990",
+  "9781401216917": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24537233482686_03569a68-e620-4303-8502-038f9b2300fb.jpg?v=1785947788",
+  "9781423653578": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24217523482694.jpg?v=1774863766",
+  "9781426327704": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22872993482695.jpg?v=1774863854",
+  "9781465416544": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20560333482709.jpg?v=1774863775",
+  "9781465474513": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21140023482709.jpg?v=1774863837",
+  "9781648330025": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330025_1.png?v=1709135989",
+  "9781648330032": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330032_1_9832bc29-6af1-4e61-b97e-eadc07581317.png?v=1709137298",
+  "9781648330056": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330056_1_e2cfb8ea-dfb6-4341-96f6-a118ce65806e.png?v=1709137312",
+  "9781648330087": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648330087_FRONT.png?v=1777912757",
+  "9781648330124": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648330124_FRONT.png?v=1777912560",
+  "9781648330193": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330193_1_f3efb4d6-07fa-4ebf-8502-fa7b83c5916b.png?v=1709137332",
+  "9781648330452": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330452_1.png?v=1668793533",
+  "9781648331022": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648331022_1.png?v=1668793582",
+  "9781648331138": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648331138_1_82341603-ae01-479a-b660-d6cddcf9b8e1.png?v=1713306727",
+  "9781648331145": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648331145_1_38ed885a-71cb-453d-959f-9cacbac089f3.png?v=1709137365",
+  "9781648331244": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648331244_1_6c702892-8a40-44d6-a729-af7831b0e54f.png?v=1709137406",
+  "9781648331251": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648331251_1_6af994c1-34e4-4901-b1fc-5ec6ffc33ffb.png?v=1709137413",
+  "9781648331268": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648331268_1_22393913-97f5-4df6-8462-4e7d77372408.png?v=1709137420",
+  "9781648332043": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/51wrxUsvPOL.jpg?v=1667225349",
+  "9781648333408": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648333408_1_8dbc6f00-015f-4b0b-8e5f-e2127fa4de45.png?v=1709139273",
+  "9781648333859": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648333859_1_9c1b1914-4bc3-4e65-b602-0cb808cd435a.png?v=1713306734",
+  "9781648333873": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333873_1_2eb1e66e-8a67-42e9-8b01-1fa04ce9571b.png?v=1709137497",
+  "9781648333989": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333989_1.png?v=1709136133",
+  "9781648334115": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/GRANDPA_SHUGS.jpg?v=1731355217",
+  "9781648334290": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334290_FRONT.png?v=1778160090",
+  "9781648334542": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334542.jpg?v=1731442180",
+  "9781648334726": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334726_FRONT.png?v=1777648583",
+  "9781648334771": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334771_FRONT.png?v=1778162686",
+  "9781648334788": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334788_FRONT.png?v=1778162169",
+  "9781648334801": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/NOISYNURSERYRHYMESSOUNDBOOK.jpg?v=1731363783",
+  "9781648334849": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334849_FRONT.png?v=1778163036",
+  "9781648334863": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ILOVEMYLITTLEBABY.jpg?v=1731424590",
+  "9781648334900": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334900_FRONT.png?v=1778162936",
+  "9781648334917": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334917_FRONT.png?v=1778162818",
+  "9781648334962": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334962_FRONT.png?v=1778165404",
+  "9781648335044": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CarryAlongMyDaddyandMe.jpg?v=1731361897",
+  "9781648335372": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/GOLDENDRAGON.jpg?v=1731336556",
+  "9781648335525": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648335525_FRONT.png?v=1778084457",
+  "9781648335587": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335587_1.png?v=1709136249",
+  "9781648335631": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335631_1.png?v=1709136274",
+  "9781648335679": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648335679.png?v=1777410386",
+  "9781648336010": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336010_FRONT.png?v=1778165494",
+  "9781648336034": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/IAMABIGSISTER.jpg?v=1731425020",
+  "9781648336041": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336041.jpg?v=1731425140",
+  "9781648336096": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/WONDERFULWILDERNESSCOLORINGBOOK.jpg?v=1731429193",
+  "9781648336232": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336232_FRONT.png?v=1777649505",
+  "9781648336263": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336362_FRONT_1.png?v=1778173213",
+  "9781648336324": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336324_FRONT.png?v=1778173917",
+  "9781648336355": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336355_FRONT_1.png?v=1777649253",
+  "9781648336386": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_c82b5213-131d-470c-9d18-99ecd4325863.jpg?v=1752599051",
+  "9781648336430": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336430.jpg?v=1751056743",
+  "9781648336508": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336508_FRONT.png?v=1777650842",
+  "9781648336539": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_83f74219-5219-442e-886b-43cda59870c8.jpg?v=1755639987",
+  "9781648336546": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_d8e0577b-dcd3-47fc-bebd-10e45f015e62.jpg?v=1763052169",
+  "9781648336607": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/butterfly.jpg?v=1765919998",
+  "9781648336614": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/7_0bddc088-931d-4233-8931-627a557a94f4.jpg?v=1765921901",
+  "9781648336966": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336966.png?v=1779899279",
+  "9781648337178": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337178.png?v=1781191607",
+  "9781648337246": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337246.png?v=1781627146",
+  "9781648337277": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337277.png?v=1781626618",
+  "9781648337437": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337437.png?v=1781122586",
+  "9781648337505": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/philosoper.png?v=1735845318",
+  "9781648337581": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Huck_fin_front.png?v=1745939176",
+  "9781648337673": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337673.png?v=1781625289",
+  "9781648337758": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337758.png?v=1781625905",
+  "9781648337802": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337802.png?v=1781630503",
+  "9781648337833": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337833.png?v=1781630800",
+  "9781648337888": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337888.MAIN.png?v=1775255707",
+  "9781648337895": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337895.MAIN.png?v=1775255795",
+  "9781648337963": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337963.png?v=1781190051",
+  "9781648338021": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338021.PT02.jpg?v=1735323997",
+  "9781648338038": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338038.PT02.jpg?v=1735323905",
+  "9781648338052": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338052.png?v=1781213995",
+  "9781648338090": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338090.jpg?v=1778605743",
+  "9781648338120": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338120_front.jpg?v=1781032121",
+  "9781648338175": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338175.jpg?v=1778604515",
+  "9781648338236": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338236_c.jpg?v=1781032286",
+  "9781648338243": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338243.png?v=1781106735",
+  "9781648338250": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338250_337b8854-bc09-4faa-8913-aef69fe5b746.jpg?v=1781106935",
+  "9781648338267": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338267_3babfd17-120c-46e2-854d-e34ba7e4da5b.jpg?v=1781107026",
+  "9781648338274": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338274.jpg?v=1781038820",
+  "9781648338281": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338281_2024ac6f-ed59-4857-ad3b-195dfcb32763.jpg?v=1781106866",
+  "9781648338298": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338298_Mockup.jpg?v=1777327427",
+  "9781648338304": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/pooh.png?v=1780670669",
+  "9781648338311": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338311c.jpg?v=1781032555",
+  "9781648338328": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338328.jpg?v=1781107138",
+  "9781648338373": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338373.jpg?v=1781107853",
+  "9781648338380": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338380.jpg?v=1781107679",
+  "9781648338458": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338458_FRONT.png?v=1778076062",
+  "9781648338472": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/AUN44l7Q.png?v=1785162683",
+  "9781648339011": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339011_FRONT.png?v=1775403078",
+  "9781648339042": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339042_FRONT.png?v=1775402638",
+  "9781648339059": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339059_FRONT.png?v=1775402470",
+  "9781648339097": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339097_FRONT.png?v=1777493288",
+  "9781648339226": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/SnugglyVibes_COVER_front.png?v=1740413330",
+  "9781648339271": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_80e7f412-6b5b-4700-8d46-dfefbbed324a.jpg?v=1752609772",
+  "9781648339295": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_68ef116e-8013-45b6-82ac-dae92ebbee99.jpg?v=1752609511",
+  "9781648339301": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_e4725694-1895-42a6-94b7-bbc0c12430c3.jpg?v=1753893288",
+  "9781648339462": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_d54f92b6-1d62-4ff2-b9e3-6a91fd304f5f.jpg?v=1753980359",
+  "9781648339721": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339721_FRONT.png?v=1781017605",
+  "9781648339738": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339738_FRONT.png?v=1781017709",
+  "9781648339745": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339745_FRONT.png?v=1781017848",
+  "9781648339806": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_3408e0eb-dacd-499f-b153-5882a3693eed.jpg?v=1773240786",
+  "9781648339851": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CB_bows_and_cherries_front.png?v=1744823955",
+  "9781648339899": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CB_food_drink_cover_front.png?v=1744826315",
+  "9781771386159": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/18905373482818.jpg?v=1774863968",
+  "9781947788572": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/MYFIRSTNURSERYRHYMESKidsBookSide.png?v=1666364676",
+  "9781947788909": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781947788909_FRONT.png?v=1777651121",
+  "9781947788916": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781947788916_1.jpg?v=1669220410",
+  "9781951086046": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/MYLITTLEDINOSAURLIBRARYBookTowerRightView.png?v=1735832225",
+  "9781951086152": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781951086152cover.png?v=1779896436",
+  "9781951086343": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781951086343_1.png?v=1668793830",
+  "9781951086350": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781951086350_1.png?v=1668793837",
+  "9781951086367": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/ILOVEMYDADDYBookside.jpg?v=1666363854",
+  "9781951086589": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781951086589_1.png?v=1668793874",
+  "9781951086701": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781951086701_1.png?v=1668793881",
+  "9798898310028": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310028.MAIN.png?v=1775256196",
+  "9798898310059": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_ac73db21-baa0-454b-85a6-f0014f0cb0d0.jpg?v=1764888666",
+  "9798898310202": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310202_a6df5d4c-d0ab-4b0f-8ddf-3d0d1753c595.png?v=1781621233",
+  "9798898310264": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310264_FRONT.png?v=1777999809",
+  "9798898310271": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/8c71a7dac9a44cd8826dda747aea1799_tplv-fhlh96nyum-origin-jpeg.jpg?v=1778001910",
+  "9798898311001": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/818xLbJlW7L._SL1500.jpg?v=1773243064",
+  "9798898311025": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_086afadd-c60d-4cdf-b3cc-4aea1a965af2.jpg?v=1763051968",
+  "9798898311131": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898311131_FRONT.png?v=1777582987",
+  "9798898311247": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_c15833cd-a07b-4aa3-a2e2-8e651f9afe5d.jpg?v=1769698043",
+  "9798898311278": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_3cc5cf1b-2e1a-48ae-87f2-03f23ca4c364.jpg?v=1769698559",
+  "9798898311285": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPT_Image_Apr_4_2026_09_39_48_PM.png?v=1775311263",
+  "9798898312428": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/BrightColors24-MarkerStudioSet_1.png?v=1793012602",
+  "9798898313005": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313005_FRONT.png?v=1778078815",
+  "9798898313012": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313012_FRONT.png?v=1778079708",
+  "9798898313029": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313029_FRONT.png?v=1778079365",
+  "9798898313036": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/11_37f55f97-0a35-463b-b133-964a12af76d9.jpg?v=1766501497",
+  "9798898314002": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPTImageMar27_2026_03_28_28AM.png?v=1774557569",
+  "9798898314019": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPTImageMar27_2026_03_31_13AM.png?v=1774557747",
+  "9798898314040": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPTImageMar27_2026_03_35_07AM.png?v=1774557993"
+};
+
 const $ = (id) => document.getElementById(id);
 const norm = (r) => String(r || '').trim().toUpperCase().replace(/[^0-9X]/g, '');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function lookupSkuImage(sku) {
+  const raw = String(sku || '');
+  const trimmed = raw.trim();
+  if (trimmed && SKU_IMAGES[trimmed]) return SKU_IMAGES[trimmed];
+  if (raw && SKU_IMAGES[raw]) return SKU_IMAGES[raw];
+  return '';
+}
+function getSkuImageUrl(sku, width) {
+  const url = lookupSkuImage(sku);
+  if (!url) return '';
+  if (width == null || width === '') return url;
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'width=' + width;
+}
+function lineCoverSku(line) {
+  const sku = String((line && line.sku) || '').trim();
+  const isbn = String((line && line.isbn) || '').trim();
+  if (lookupSkuImage(sku)) return sku;
+  if (lookupSkuImage(isbn)) return isbn;
+  return sku || isbn;
+}
+function coverThumbHtml(line) {
+  const sku = lineCoverSku(line);
+  const thumb = getSkuImageUrl(sku, 240);
+  const title = String((line && line.title) || 'Book cover');
+  if (!thumb) {
+    return '<div class="cover-placeholder" aria-hidden="true">No cover</div>';
+  }
+  return '<img class="cover-thumb" src="' + esc(thumb) + '" alt="' + esc(title) + '" width="76" height="104" title="Click to enlarge cover" data-cover-sku="' + esc(sku) + '" data-cover-title="' + esc(title) + '" data-cover-isbn="' + esc((line && (line.isbn || line.sku)) || sku) + '">';
+}
+function onCoverImgError(img) {
+  if (!img) return;
+  const placeholder = document.createElement('div');
+  placeholder.className = 'cover-placeholder';
+  placeholder.setAttribute('aria-hidden', 'true');
+  placeholder.textContent = 'No cover';
+  if (img.parentNode) img.parentNode.replaceChild(placeholder, img);
+}
+function coverLightboxOpen() {
+  const box = $('cover-lightbox');
+  return !!(box && !box.classList.contains('hidden'));
+}
+function openCoverLightbox(sku, title, isbn) {
+  const full = getSkuImageUrl(sku, 900);
+  const direct = getSkuImageUrl(sku);
+  if (!full || !direct) return;
+  const img = $('cover-lightbox-img');
+  img.onerror = function () {
+    img.onerror = null;
+    img.removeAttribute('src');
+    img.alt = 'Cover unavailable';
+  };
+  img.src = full;
+  img.alt = title || 'Book cover';
+  $('cover-lightbox-title').textContent = title || '';
+  $('cover-lightbox-sku').textContent = isbn || sku || '';
+  const link = $('cover-lightbox-link');
+  link.href = direct;
+  $('cover-lightbox').classList.remove('hidden');
+  setTimeout(() => { const btn = $('cover-lightbox-close'); if (btn) btn.focus(); }, 30);
+}
+function closeCoverLightbox() {
+  const box = $('cover-lightbox');
+  if (!box || box.classList.contains('hidden')) return;
+  box.classList.add('hidden');
+  const img = $('cover-lightbox-img');
+  if (img) { img.onerror = null; img.removeAttribute('src'); }
+  const el = scanInputForFocus();
+  if (el && typeof el.focus === 'function' && !el.disabled) {
+    try { el.focus(); } catch (_) {}
+  }
+}
 
 function makeStationId() {
   const hex = Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, '0');
@@ -683,12 +932,17 @@ function render(flashId) {
     const pick = done ? 'Scanned' : (partial ? ('Still to pick · ' + l.scanned_qty + ' of ' + l.qty) : 'Still to pick');
     const lid = String(l.id);
     return '<div class="tile ' + cls + (missSel.has(lid) ? ' miss' : '') + (String(l.id) === String(flashId || lastFlashId) ? ' flash' : '') + '" data-lid="' + esc(lid) + '" data-isbn="' + esc(l.isbn) + '" data-qty="' + l.qty + '" data-scanned="' + l.scanned_qty + '" data-bin="' + esc(l.bin) + '">' +
+      coverThumbHtml(l) +
+      '<div class="tile-body">' +
       '<div class="bin"><span>Bin</span>' + esc(l.bin) + '</div>' +
       '<div class="t">' + esc(l.title) + '</div>' +
       '<div class="qty">×' + l.qty + '</div>' +
       '<div class="i">' + esc(l.isbn) + '</div>' +
-      '<div class="pick">' + pick + '</div></div>';
+      '<div class="pick">' + pick + '</div></div></div>';
   }).join('');
+  $('tiles').querySelectorAll('img.cover-thumb').forEach((img) => {
+    img.addEventListener('error', () => onCoverImgError(img));
+  });
   $('complete-area').classList.toggle('hidden', !ready);
   $('scan-area').classList.toggle('hidden', !!ready);
   $('btn-all-picked').classList.toggle('hidden', !!ready);
@@ -1623,6 +1877,13 @@ function bind() {
   });
   document.querySelectorAll('.tab').forEach((btn) => { btn.onclick = () => openTab(btn.dataset.tab); });
   $('tiles').addEventListener('click', (ev) => {
+    const cover = ev.target.closest('[data-cover-sku]');
+    if (cover && cover.dataset.coverSku) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openCoverLightbox(cover.dataset.coverSku, cover.dataset.coverTitle || '', cover.dataset.coverIsbn || cover.dataset.coverSku);
+      return;
+    }
     if (!picking() || !currentOrder()) return;
     const tile = ev.target.closest('.tile');
     if (!tile) return;
@@ -1631,12 +1892,17 @@ function bind() {
     $('btn-park-confirm').disabled = missSel.size === 0;
     render();
   });
+  $('cover-lightbox-close').onclick = () => closeCoverLightbox();
+  $('cover-lightbox').addEventListener('click', (e) => { if (e.target === $('cover-lightbox')) closeCoverLightbox(); });
+  $('cover-lightbox-link').addEventListener('click', (e) => { e.stopPropagation(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (coverLightboxOpen()) { closeCoverLightbox(); return; }
       if (!$('reset-overlay').classList.contains('hidden')) { closeReset(); return; }
       if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
       if (!$('overlay').classList.contains('hidden')) { closeSheet(); return; }
     }
+    if (coverLightboxOpen()) return;
     const order = currentOrder();
     if (!order || $('screen-order').classList.contains('hidden')) return;
     const tid = e.target && e.target.id;
