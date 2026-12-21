@@ -25,6 +25,11 @@
     #btn-reprint-last:disabled { opacity: .55; cursor: not-allowed; }
     #btn-reprint-modal { background: #1e3a5c; color: #fff; }
     #btn-reprint-modal:disabled { opacity: .55; cursor: not-allowed; }
+    #btn-stats-modal {
+      background: #1e3a5c; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    #btn-stats-modal:disabled { opacity: .55; cursor: not-allowed; }
+    #btn-stats-modal svg { width: 14px; height: 14px; display: block; flex: none; }
     #btn-print-slip { flex: none; width: 100%; margin: 0 0 8px; background: #1e3a5c; color: #fff; border-color: #1e3a5c; }
     .qrow-actions { display: flex; gap: 8px; flex: none; align-items: center; }
     .station { display: flex; flex-direction: column; min-height: calc(100dvh - 64px); }
@@ -252,6 +257,40 @@
       flex: none; min-width: 112px; min-height: 48px; background: #1e3a5c; color: #fff;
       border: 0; border-radius: 8px; font-weight: 900; font-size: 16px; cursor: pointer; padding: 10px 14px;
     }
+    #stats-modal { align-items: center; z-index: 80; background: rgba(10, 16, 28, .72); padding: 16px; }
+    #stats-modal.hidden { display: none !important; }
+    .stats-card {
+      background: #fff; width: min(760px, 100%); max-height: calc(100dvh - 32px); overflow: auto;
+      border-radius: 14px; padding: 16px 16px 14px; box-shadow: 0 16px 48px rgba(0,0,0,.35);
+      border: 3px solid #1e3a5c; color: #1f2530;
+    }
+    .stats-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .stats-head h2 { font-size: 22px; font-weight: 900; color: #1e3a5c; }
+    .stats-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .stats-kpi {
+      background: #f7f9fc; border: 2px solid #1e3a5c; border-radius: 10px; padding: 10px 10px 8px; min-width: 0;
+    }
+    .stats-kpi .k { font-size: 11px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; color: #1e3a5c; line-height: 1.25; }
+    .stats-kpi .v { font-size: clamp(20px, 2.4vw, 26px); font-weight: 900; color: #1f2530; margin: 4px 0 2px; line-height: 1.1; word-break: break-word; }
+    .stats-kpi .s { font-size: 12px; font-weight: 700; color: #3d4654; line-height: 1.3; }
+    .stats-kpi .n { font-size: 11px; font-weight: 800; color: #b8791a; margin-top: 3px; }
+    .stats-section { font-size: 13px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #1e3a5c; margin: 0 0 8px; }
+    .stats-empty { font-size: 15px; font-weight: 800; color: #5a6575; padding: 16px 4px; text-align: center; }
+    .stats-hour {
+      display: grid; grid-template-columns: 78px minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+      padding: 8px 4px; border-bottom: 1px solid #e4e7ec;
+    }
+    .stats-hour-label { font-size: 13px; font-weight: 900; color: #1e3a5c; white-space: nowrap; }
+    .stats-hour-bar { height: 10px; background: #e4e8ee; border-radius: 999px; overflow: hidden; }
+    .stats-hour-bar > span { display: block; height: 100%; background: #1e3a5c; border-radius: 999px; min-width: 0; }
+    .stats-hour-books { font-size: 13px; font-weight: 900; color: #1f2530; white-space: nowrap; }
+    .stats-hour-orders { font-size: 12px; font-weight: 800; color: #5a6575; white-space: nowrap; }
+    .stats-foot { font-size: 12px; font-weight: 700; color: #5a6575; margin-top: 10px; }
+    @media (max-width: 720px) {
+      .stats-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats-hour { grid-template-columns: 70px minmax(0, 1fr); }
+      .stats-hour-books, .stats-hour-orders { grid-column: auto; }
+    }
     @media (min-width: 800px) {
       .overlay { align-items: center; }
       .sheet { border-radius: 16px; }
@@ -439,9 +478,9 @@
       .top-chrome, .station, .split, .pane-left, .pane-right, .body, .card.multi {
         height: auto !important; max-height: none !important; overflow: visible !important;
       }
-      .test-banner, .top-chrome, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box, #reprint-modal,
+      .test-banner, .top-chrome, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box, #reprint-modal, #stats-modal,
       body > *:not(#packing-slip-print-root) { display: none !important; }
-      #reprint-modal { display: none !important; }
+      #reprint-modal, #stats-modal { display: none !important; }
       #packing-slip-print-root {
         display: block !important;
         color: #000; background: #fff;
@@ -484,6 +523,14 @@
     <button type="button" id="btn-autoprint" aria-pressed="true">Auto-Print: ON</button>
     <button type="button" id="btn-reprint-last" disabled>Reprint Last</button>
     <button type="button" id="btn-reprint-modal" disabled>Reprint PS</button>
+    <button type="button" id="btn-stats-modal" disabled title="Live throughput metrics (books/hour)" aria-label="Metrics">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+        <rect x="1.5" y="9" width="3" height="5.5" rx="0.6" fill="currentColor"/>
+        <rect x="6.5" y="5" width="3" height="9.5" rx="0.6" fill="currentColor"/>
+        <rect x="11.5" y="2" width="3" height="12.5" rx="0.6" fill="currentColor"/>
+      </svg>
+      Stats
+    </button>
     <button type="button" id="btn-samples">Sample ISBNs to test</button>
     <button type="button" id="btn-reset">Reset All 111 Orders</button>
   </div>
@@ -674,6 +721,18 @@
     <input id="reprint-search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan or type PP# (e.g. 360847), Ship Bin, or ISBN…">
     <div class="reprint-section" id="reprint-section-label">Recent Printed / Shipped</div>
     <div id="reprint-results"></div>
+  </div>
+</div>
+<div class="overlay hidden" id="stats-modal">
+  <div class="stats-card" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="stats-head">
+      <h2 id="stats-title">Live Metrics</h2>
+      <button type="button" class="btn" id="btn-stats-close">Close</button>
+    </div>
+    <div class="stats-kpis" id="stats-kpis"></div>
+    <div class="stats-section">Hourly Breakdown</div>
+    <div id="stats-hours"></div>
+    <div class="stats-foot">Based on shipped order timestamps · Updates live every 3s</div>
   </div>
 </div>
 <div id="packing-slip-print-root" aria-hidden="true">
@@ -942,6 +1001,11 @@ function closeCoverLightbox() {
     focusReprintSearch();
     return;
   }
+  if (statsModalOpen()) {
+    const closeBtn = $('btn-stats-close');
+    if (closeBtn) focusNoScroll(closeBtn);
+    return;
+  }
   const el = scanInputForFocus();
   if (el && typeof el.focus === 'function' && !el.disabled) {
     try { el.focus(); } catch (_) {}
@@ -1031,6 +1095,11 @@ function renderReprintModalBtn() {
   if (!btn) return;
   btn.disabled = !state;
 }
+function renderStatsModalBtn() {
+  const btn = $('btn-stats-modal');
+  if (!btn) return;
+  btn.disabled = !state;
+}
 
 const STATION = loadStationId();
 let stationName = loadStationName(STATION);
@@ -1107,8 +1176,8 @@ function setSync(kind) {
 function setBusy(on) {
   busy = !!on;
   document.body.classList.toggle('is-busy', busy);
-  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-reprint-modal', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm'];
-  ids.forEach((id) => { const el = $(id); if (el) el.disabled = (id === 'btn-reprint-modal' ? !state : (busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()))); });
+  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-reprint-modal', 'btn-stats-modal', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm'];
+  ids.forEach((id) => { const el = $(id); if (el) el.disabled = ((id === 'btn-reprint-modal' || id === 'btn-stats-modal') ? !state : (busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()))); });
   document.querySelectorAll('.hold-bin, [data-edit-bin], [data-save-bin], [data-cancel-bin], [data-edit-bin-input]').forEach((el) => { el.disabled = busy; });
   if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
 }
@@ -1116,8 +1185,8 @@ function show(w) {
   ['ready', 'camera', 'order', 'no', 'fatal'].forEach((k) => $('screen-' + k).classList.toggle('hidden', k !== w));
   document.body.classList.toggle('order-open', w === 'order');
   document.body.classList.toggle('label-ready', w === 'order' && labelReady());
-  if (w === 'ready') setTimeout(() => { if (reprintModalOpen()) return; const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) focusNoScroll(el); }, 50);
-  if (w === 'order' && !labelReady() && !picking() && !holding()) setTimeout(() => { if (reprintModalOpen()) return; const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note') && document.activeElement !== $('hold-bin-input')) focusNoScroll(el); }, 50);
+  if (w === 'ready') setTimeout(() => { if (overlayModalOpen()) return; const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) focusNoScroll(el); }, 50);
+  if (w === 'order' && !labelReady() && !picking() && !holding()) setTimeout(() => { if (overlayModalOpen()) return; const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note') && document.activeElement !== $('hold-bin-input')) focusNoScroll(el); }, 50);
 }
 function showFatal(msg) {
   $('fatal-body').textContent = msg;
@@ -1157,7 +1226,8 @@ function captureUi() {
     activeId: document.activeElement && document.activeElement.id,
     screen: ['ready', 'camera', 'order', 'no', 'fatal'].find((k) => !$('screen-' + k).classList.contains('hidden')),
     reprintOpen: reprintModalOpen(),
-    reprintSearch: $('reprint-search') ? $('reprint-search').value : ''
+    reprintSearch: $('reprint-search') ? $('reprint-search').value : '',
+    statsOpen: statsModalOpen()
   };
 }
 function restoreUi(ui) {
@@ -1192,6 +1262,16 @@ function restoreUi(ui) {
       return;
     }
   }
+  if (ui.statsOpen) {
+    const modal = $('stats-modal');
+    if (modal) modal.classList.remove('hidden');
+    renderStatsModal();
+    if (ui.activeId === 'btn-stats-close' || ui.activeId === 'btn-stats-modal') {
+      const closeBtn = $('btn-stats-close');
+      if (closeBtn) focusNoScroll(closeBtn);
+      return;
+    }
+  }
   const el = ui.activeId && $(ui.activeId);
   if (el && typeof el.focus === 'function' && !el.disabled) {
     try { focusNoScroll(el); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
@@ -1208,6 +1288,7 @@ function applyPayload(d) {
     activeOrder: active
   };
   renderReprintModalBtn();
+  renderStatsModalBtn();
 }
 async function apiGet() {
   const r = await fetch(API + '?station_id=' + encodeURIComponent(STATION), { cache: 'no-store' });
@@ -1268,6 +1349,7 @@ function renderCounts() {
   if (isDesktopSplit() && state) fillQueue(desktopTab);
   else if (sheetMode && sheetMode !== 'samples') fillQueue(sheetMode);
   if (reprintModalOpen()) renderReprintResults();
+  if (statsModalOpen()) renderStatsModal();
 }
 function renderStationPill() {
   $('station-label').textContent = stationName;
@@ -1328,7 +1410,7 @@ function render(flashId) {
     if (!lb.classList.contains('alert')) lb.textContent = LOCK_LABEL;
     $('barcode-human').textContent = o.order_number;
     try { drawCode128($('order-barcode'), o.order_number); } catch (e) { $('order-msg').textContent = 'Barcode error: ' + e.message; }
-    if (!picking() && !holding()) setTimeout(() => { if (reprintModalOpen()) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
+    if (!picking() && !holding()) setTimeout(() => { if (overlayModalOpen()) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
   } else if (!lb.classList.contains('alert')) {
     lb.textContent = LOCK_OPEN;
   }
@@ -1464,7 +1546,7 @@ async function onReadyScan() {
     else $('ready-msg').textContent = e.message || 'Scan failed';
   } finally {
     setBusy(false);
-    if (!reprintModalOpen() && !currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
+    if (!overlayModalOpen() && !currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
   }
   if (currentOrder()) maybeAutoPrintCompleted(currentOrder(), false);
 }
@@ -1502,7 +1584,7 @@ async function onOrderScan() {
     else warn(e.message || 'Scan failed');
   } finally {
     setBusy(false);
-    if (!reprintModalOpen() && currentOrder() && !labelReady() && !holding()) focusNoScroll($('order-isbn'));
+    if (!overlayModalOpen() && currentOrder() && !labelReady() && !holding()) focusNoScroll($('order-isbn'));
   }
   if (matched) maybeAutoPrintCompleted(currentOrder(), wasComplete);
 }
@@ -1872,7 +1954,7 @@ function closeSheet() {
   setQueueError('');
   const tab = queueTab();
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', !!(tab && btn.dataset.tab === tab)));
-  if (!reprintModalOpen() && state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
+  if (!overlayModalOpen() && state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
 }
 function openTab(status) {
   if (isDesktopSplit()) {
@@ -2174,6 +2256,13 @@ function reprintModalOpen() {
   const modal = $('reprint-modal');
   return !!(modal && !modal.classList.contains('hidden'));
 }
+function statsModalOpen() {
+  const modal = $('stats-modal');
+  return !!(modal && !modal.classList.contains('hidden'));
+}
+function overlayModalOpen() {
+  return reprintModalOpen() || statsModalOpen();
+}
 function focusReprintSearch() {
   const el = $('reprint-search');
   if (!el) return;
@@ -2289,6 +2378,7 @@ function renderReprintResults() {
 }
 function openReprintModal() {
   if (!state) return;
+  if (statsModalOpen()) closeStatsModal(false);
   const modal = $('reprint-modal');
   const search = $('reprint-search');
   if (!modal || !search) return;
@@ -2302,6 +2392,179 @@ function openReprintModal() {
 }
 function closeReprintModal(restoreFocus) {
   const modal = $('reprint-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  if (restoreFocus === false) return;
+  const el = scanInputForFocus();
+  if (el && typeof el.focus === 'function' && !el.disabled) focusNoScroll(el);
+}
+function parseOrderTs(raw) {
+  const t = Date.parse(String(raw || ''));
+  return Number.isFinite(t) ? t : NaN;
+}
+function orderUnits(o) {
+  const total = Number(o && o.total_units);
+  if (Number.isFinite(total) && total > 0) return total;
+  const qty = bookCount(o);
+  if (qty > 0) return qty;
+  return scannedCount(o);
+}
+function shippedOrderList() {
+  return (state && Array.isArray(state.orders) ? state.orders : []).filter((o) => o && o.status === 'shipped');
+}
+function formatMetric(n, digits) {
+  if (!Number.isFinite(n)) return '—';
+  const d = digits == null ? 1 : digits;
+  const f = Math.pow(10, d);
+  const rounded = Math.round(n * f) / f;
+  if (Math.abs(rounded - Math.round(rounded)) < 1 / (f * 2)) return String(Math.round(rounded));
+  return rounded.toFixed(d);
+}
+function formatEta(hours) {
+  if (!Number.isFinite(hours) || hours < 0) return '—';
+  const totalMin = Math.max(1, Math.round(hours * 60));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h <= 0) return m + ' min';
+  if (m === 0) return h + (h === 1 ? ' hr' : ' hr');
+  return h + ' hr ' + m + ' min';
+}
+function hourStartMs(ts) {
+  const d = new Date(ts);
+  d.setMinutes(0, 0, 0);
+  return d.getTime();
+}
+function hourLabel(ts) {
+  return new Date(hourStartMs(ts)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+function computeLiveMetrics(nowMs) {
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const orders = state && Array.isArray(state.orders) ? state.orders : [];
+  const counts = (state && state.counts) || {};
+  const shipped = shippedOrderList();
+  const parkedCount = orders.filter((o) => o.status === 'parked').length;
+  const totalOrders = counts.total ?? (orders.length || 111);
+  const totalBooks = counts.total_units ?? orders.reduce((s, o) => s + orderUnits(o), 0);
+  let shippedBooks = 0;
+  let last60Books = 0;
+  let last60Orders = 0;
+  let earliest = Infinity;
+  const hourMap = new Map();
+  shipped.forEach((o) => {
+    const books = orderUnits(o);
+    shippedBooks += books;
+    const ts = parseOrderTs(o.updated_at);
+    if (!Number.isFinite(ts)) return;
+    if (ts < earliest) earliest = ts;
+    if (now - ts <= 3600000 && ts <= now + 60000) {
+      last60Books += books;
+      last60Orders += 1;
+    }
+    const key = hourStartMs(ts);
+    const row = hourMap.get(key) || { ts: key, books: 0, orders: 0 };
+    row.books += books;
+    row.orders += 1;
+    hourMap.set(key, row);
+  });
+  const hours = Array.from(hourMap.values()).sort((a, b) => a.ts - b.ts);
+  const maxHourBooks = hours.reduce((m, row) => Math.max(m, row.books), 0);
+  const remainingBooks = Math.max(0, (Number(totalBooks) || 0) - shippedBooks);
+  let sessionPace = 0;
+  let sessionOrdersHr = 0;
+  let sessionMin = 0;
+  let sessionShort = false;
+  if (shipped.length && Number.isFinite(earliest)) {
+    const elapsedMs = Math.max(60000, now - earliest);
+    sessionMin = Math.max(1, Math.round((now - earliest) / 60000));
+    sessionShort = (now - earliest) < 10 * 60000;
+    const elapsedHr = elapsedMs / 3600000;
+    sessionPace = shippedBooks / elapsedHr;
+    sessionOrdersHr = shipped.length / elapsedHr;
+  }
+  let etaText = '—';
+  let etaSub = 'Ship an order to estimate';
+  if (shippedBooks <= 0) {
+    etaText = '—';
+    etaSub = 'No shipped orders yet';
+  } else if (remainingBooks <= 0) {
+    etaText = 'Done!';
+    etaSub = 'All books shipped';
+  } else {
+    const rate = last60Books > 0 ? last60Books : sessionPace;
+    if (rate > 0) {
+      etaText = formatEta(remainingBooks / rate);
+      etaSub = last60Books > 0 ? 'Using last 60m pace' : 'Using session pace';
+    }
+  }
+  return {
+    last60Books,
+    last60Orders,
+    sessionPace,
+    sessionOrdersHr,
+    sessionMin,
+    sessionShort,
+    shippedBooks,
+    shippedOrders: shipped.length,
+    totalBooks: Number(totalBooks) || 0,
+    totalOrders: Number(totalOrders) || 0,
+    parkedCount,
+    remainingBooks,
+    etaText,
+    etaSub,
+    hours,
+    maxHourBooks
+  };
+}
+function statsKpiHtml(label, value, sub, note) {
+  return '<div class="stats-kpi">' +
+    '<div class="k">' + esc(label) + '</div>' +
+    '<div class="v">' + esc(value) + '</div>' +
+    '<div class="s">' + esc(sub) + '</div>' +
+    (note ? '<div class="n">' + esc(note) + '</div>' : '') +
+  '</div>';
+}
+function renderStatsModal() {
+  const kpis = $('stats-kpis');
+  const hoursEl = $('stats-hours');
+  if (!kpis || !hoursEl) return;
+  const m = computeLiveMetrics(Date.now());
+  const sessionNote = m.sessionShort ? '<10m elapsed' : '';
+  const sessionSub = m.shippedOrders
+    ? (formatMetric(m.sessionOrdersHr) + ' orders/hr · ' + m.sessionMin + ' min active')
+    : 'No shipped orders yet';
+  kpis.innerHTML =
+    statsKpiHtml('Books / hr (Last 60m)', formatMetric(m.last60Books, 0), m.last60Orders + ' orders in last 60m') +
+    statsKpiHtml('Session Pace', m.shippedOrders ? formatMetric(m.sessionPace) : '—', sessionSub, sessionNote) +
+    statsKpiHtml('Shipped Progress', m.shippedBooks + ' / ' + m.totalBooks, m.shippedOrders + ' / ' + m.totalOrders + ' orders · ' + m.parkedCount + ' parked') +
+    statsKpiHtml('Est. Time Left', m.etaText, m.etaSub);
+  if (!m.hours.length) {
+    hoursEl.innerHTML = '<div class="stats-empty">No shipped orders yet — metrics will populate automatically as orders ship.</div>';
+    return;
+  }
+  hoursEl.innerHTML = m.hours.map((row) => {
+    const pct = m.maxHourBooks > 0 ? Math.max(6, Math.round((row.books / m.maxHourBooks) * 100)) : 0;
+    return '<div class="stats-hour">' +
+      '<div class="stats-hour-label">' + esc(hourLabel(row.ts)) + '</div>' +
+      '<div class="stats-hour-bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="stats-hour-books">' + row.books + ' books</div>' +
+      '<div class="stats-hour-orders">' + row.orders + (row.orders === 1 ? ' order' : ' orders') + '</div>' +
+    '</div>';
+  }).join('');
+}
+function openStatsModal() {
+  if (!state) return;
+  if (reprintModalOpen()) closeReprintModal(false);
+  const modal = $('stats-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  renderStatsModal();
+  setTimeout(() => {
+    const closeBtn = $('btn-stats-close');
+    if (closeBtn) focusNoScroll(closeBtn);
+  }, 30);
+}
+function closeStatsModal(restoreFocus) {
+  const modal = $('stats-modal');
   if (!modal || modal.classList.contains('hidden')) return;
   modal.classList.add('hidden');
   if (restoreFocus === false) return;
@@ -2343,6 +2606,11 @@ function scanInputForFocus() {
 function refocusScanAfterPrint() {
   if (reprintModalOpen()) {
     focusReprintSearch();
+    return;
+  }
+  if (statsModalOpen()) {
+    const closeBtn = $('btn-stats-close');
+    if (closeBtn) focusNoScroll(closeBtn);
     return;
   }
   const el = scanInputForFocus();
@@ -2501,6 +2769,9 @@ function bind() {
   $('btn-reprint-modal').onclick = () => openReprintModal();
   $('btn-reprint-close').onclick = () => closeReprintModal();
   $('reprint-modal').addEventListener('click', (e) => { if (e.target === $('reprint-modal')) closeReprintModal(); });
+  $('btn-stats-modal').onclick = () => openStatsModal();
+  $('btn-stats-close').onclick = () => closeStatsModal();
+  $('stats-modal').addEventListener('click', (e) => { if (e.target === $('stats-modal')) closeStatsModal(); });
   $('reprint-search').addEventListener('input', () => renderReprintResults());
   $('reprint-search').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); submitReprintSearch(); }
@@ -2626,12 +2897,13 @@ function bind() {
     if (e.key === 'Escape') {
       if (coverLightboxOpen()) { closeCoverLightbox(); return; }
       if (reprintModalOpen()) { closeReprintModal(); return; }
+      if (statsModalOpen()) { closeStatsModal(); return; }
       if (!$('reset-overlay').classList.contains('hidden')) { closeReset(); return; }
       if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
       if (holding()) { closeHoldBox(true); render(); return; }
       if (!$('overlay').classList.contains('hidden')) { closeSheet(); return; }
     }
-    if (coverLightboxOpen() || reprintModalOpen()) return;
+    if (coverLightboxOpen() || overlayModalOpen()) return;
     const order = currentOrder();
     if (!order || $('screen-order').classList.contains('hidden')) return;
     const tid = e.target && e.target.id;
@@ -2652,6 +2924,7 @@ async function boot() {
   renderAutoPrintToggle();
   renderReprintLast();
   renderReprintModalBtn();
+  renderStatsModalBtn();
   bindPrintRefocus();
   try {
     try { localStorage.removeItem('finder_test_111_multis_v1'); } catch (_) {}
