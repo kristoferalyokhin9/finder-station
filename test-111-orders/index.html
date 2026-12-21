@@ -83,6 +83,7 @@
     .card.multi { width: min(980px, 100%); padding: 20px; }
     .mhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .mhead .orderno { text-align: left; margin: 0; }
+    .orderno-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .progress { font-size: clamp(20px, 4vw, 28px); font-weight: 800; color: #1e3a5c; white-space: nowrap; }
     .progress.complete { color: #2f6b4a; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; max-height: min(34vh, 280px); overflow-y: auto; }
@@ -146,6 +147,13 @@
     body.order-open #complete-area,
     body.order-open .action-dock { flex: none; }
     body.order-open .action-dock { margin-top: 0; padding-top: 8px; border-top: 1px solid #e4e7ec; background: #fff; }
+    body.order-open.hold-open .order-main { flex: 0 0 auto; max-height: none; overflow: hidden; padding-bottom: 6px; }
+    body.order-open.hold-open #tiles,
+    body.order-open.hold-open #scan-area,
+    body.order-open.hold-open #lock-banner,
+    body.order-open.hold-open #complete-area,
+    body.order-open.hold-open .warn { display: none; }
+    body.order-open.hold-open .action-dock { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     .decide { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
     .btn.big { flex: none; width: 100%; font-size: clamp(20px, 4.4vw, 28px); font-weight: 900; padding: 22px 14px; border-radius: 12px; border-width: 0; }
     .btn.green { background: #1f8a4c; color: #fff; }
@@ -154,6 +162,23 @@
     .confirm-red { border: 3px solid #c0392b; border-radius: 12px; padding: 14px; margin-top: 12px; background: #fdecea; }
     .confirm-red .q { font-size: 18px; font-weight: 800; color: #8e1f15; margin-bottom: 10px; text-align: center; }
     .confirm-red input { width: 100%; padding: 10px 12px; border: 1.5px solid #c0392b; border-radius: 8px; font-size: 15px; margin-bottom: 10px; }
+    .confirm-hold { border: 3px solid #b8791a; border-radius: 12px; padding: 10px; margin-top: 8px; background: #fff8ea; }
+    .confirm-hold .q { font-size: 16px; font-weight: 800; color: #1e3a5c; margin-bottom: 8px; text-align: center; }
+    .confirm-hold input { width: 100%; padding: 8px 12px; border: 1.5px solid #1e3a5c; border-radius: 8px; font-size: 16px; margin-bottom: 8px; min-height: 44px; }
+    .hold-bins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin: 0 0 8px; }
+    .hold-bin { position: relative; min-height: 40px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; border-radius: 8px; font-weight: 900; font-size: 16px; cursor: pointer; }
+    .hold-bin.on { background: #1e3a5c; color: #fff; border-color: #1e3a5c; }
+    .hold-bin.occupied::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #b8791a; }
+    .hold-bin.on.occupied::after { background: #f5c400; }
+    .hold-bin-warn { min-height: 1.2em; font-size: 13px; font-weight: 700; color: #8a5a10; margin: -4px 0 10px; }
+    .ship-bin-badge { display: inline-block; font-size: 12px; font-weight: 900; letter-spacing: .06em; padding: 4px 10px; border-radius: 999px; color: #1a1200; background: #f5c400; border: 2px solid #1e3a5c; margin: 4px 6px 0 0; }
+    .ship-bin-none { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .03em; padding: 4px 10px; border-radius: 999px; color: #5a6575; background: #e4e8ee; margin: 4px 6px 0 0; }
+    .from-ship-bin { display: inline-block; font-size: 13px; font-weight: 900; letter-spacing: .04em; padding: 5px 10px; border-radius: 999px; color: #1a1200; background: #f5c400; border: 2px solid #1e3a5c; margin: 0 0 8px; }
+    .qbin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+    .qbin .btn { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+    .qbin-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+    .qbin-edit input { flex: 1 1 120px; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1.5px solid #1e3a5c; border-radius: 8px; font-size: 15px; }
+    .qbin-edit .btn { min-height: 40px; padding: 8px 10px; font-size: 13px; }
     .tiles.picking .tile { cursor: pointer; }
     .tile.miss { border-color: #c0392b !important; background: #c0392b !important; color: #fff !important; }
     .end-session { margin-top: 22px; padding-top: 16px; border-top: 1px dashed #c9ced6; }
@@ -215,7 +240,7 @@
         background: #fff !important; color: #000 !important;
         font-family: Arial, Helvetica, sans-serif;
       }
-      .test-banner, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox,
+      .test-banner, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box,
       body > *:not(#packing-slip-print-root) { display: none !important; }
       #packing-slip-print-root {
         display: block !important;
@@ -311,7 +336,10 @@
       <div class="mhead">
         <div>
           <div class="badge">MULTI ORDER</div>
-          <div class="orderno" id="order-name"></div>
+          <div class="orderno-row">
+            <div class="orderno" id="order-name"></div>
+            <div class="from-ship-bin hidden" id="from-ship-bin"></div>
+          </div>
           <div class="order-meta" id="order-meta"></div>
         </div>
         <div class="progress" id="progress">0 books</div>
@@ -340,6 +368,16 @@
         <button type="button" class="btn danger" id="btn-release">Release back to Waiting</button>
         <button type="button" class="btn big green hidden" id="btn-done">✔ Book shipped</button>
         <button type="button" class="btn big red" id="btn-park">✖ Book NOT shipped – missing item</button>
+      </div>
+      <div class="confirm-hold hidden" id="hold-box">
+        <div class="q">Park order in a Ship Bin</div>
+        <input id="hold-bin-input" type="text" maxlength="64" placeholder="Enter or scan Ship Bin # (e.g. 1, 4, B2) — optional" autocomplete="off">
+        <div class="hold-bins" id="hold-bins"></div>
+        <div class="hold-bin-warn" id="hold-bin-warn" role="status"></div>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-hold-cancel">Cancel</button>
+          <button type="button" class="btn primary" id="btn-hold-confirm">Park without bin</button>
+        </div>
       </div>
       <div class="confirm-red hidden" id="park-box">
         <div class="q">Tap the missing book(s) above (they turn red), then confirm. This order comes off the live list for every phone.</div>
@@ -756,6 +794,7 @@ let lastFlashId = null;
 let autoPrintOn = loadAutoPrint();
 let printFocusTimer = 0;
 let autoPrintedOrder = '';
+let editingParkBin = '';
 
 function itemsOf(o) { return (o && Array.isArray(o.items)) ? o.items : []; }
 function bookCount(o) { return itemsOf(o).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
@@ -770,7 +809,27 @@ function byAge(a, b) {
   if (a.order_date !== b.order_date) return a.order_date < b.order_date ? -1 : 1;
   return String(a.order_number).localeCompare(String(b.order_number), undefined, { numeric: true });
 }
+function focusNoScroll(el) {
+  if (!el || el.disabled || typeof el.focus !== 'function') return;
+  try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (__) {} }
+}
 function picking() { return !$('park-box').classList.contains('hidden'); }
+function holding() { const box = $('hold-box'); return !!(box && !box.classList.contains('hidden')); }
+function parkBinOf(o) {
+  const v = o && o.park_bin != null ? String(o.park_bin).trim() : '';
+  return v;
+}
+function parkedBinOccupant(bin, exceptOrder) {
+  const want = String(bin || '').trim();
+  if (!want || !state) return null;
+  return (state.orders || []).find((o) => o.status === 'parked' && parkBinOf(o) === want && o.order_number !== exceptOrder) || null;
+}
+function shipBinBadgeHtml(o) {
+  const bin = parkBinOf(o);
+  return bin
+    ? '<span class="ship-bin-badge">SHIP BIN ' + esc(bin) + '</span>'
+    : '<span class="ship-bin-none">No ship bin</span>';
+}
 function labelReady() { return allComplete(currentOrder()); }
 function conflictMessage(err) {
   const map = {
@@ -788,16 +847,17 @@ function setSync(kind) {
 function setBusy(on) {
   busy = !!on;
   document.body.classList.toggle('is-busy', busy);
-  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-autoprint'];
+  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm'];
   ids.forEach((id) => { const el = $(id); if (el) el.disabled = busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()); });
+  document.querySelectorAll('.hold-bin, [data-edit-bin], [data-save-bin], [data-cancel-bin], [data-edit-bin-input]').forEach((el) => { el.disabled = busy; });
   if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
 }
 function show(w) {
   ['ready', 'camera', 'order', 'no', 'fatal'].forEach((k) => $('screen-' + k).classList.toggle('hidden', k !== w));
   document.body.classList.toggle('order-open', w === 'order');
   document.body.classList.toggle('label-ready', w === 'order' && labelReady());
-  if (w === 'ready') setTimeout(() => { const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) el.focus(); }, 50);
-  if (w === 'order' && !labelReady() && !picking()) setTimeout(() => { const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note')) el.focus(); }, 50);
+  if (w === 'ready') setTimeout(() => { const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) focusNoScroll(el); }, 50);
+  if (w === 'order' && !labelReady() && !picking() && !holding()) setTimeout(() => { const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note') && document.activeElement !== $('hold-bin-input')) focusNoScroll(el); }, 50);
 }
 function showFatal(msg) {
   $('fatal-body').textContent = msg;
@@ -825,10 +885,15 @@ function orderMeta(o) {
   return parts.join(' · ');
 }
 function captureUi() {
+  const editInput = editingParkBin ? document.querySelector('[data-edit-bin-input="' + editingParkBin.replace(/"/g, '') + '"]') : null;
   return {
     readyVal: $('isbn-input').value,
     orderVal: $('order-isbn').value,
     parkNote: $('park-note').value,
+    holdOpen: holding(),
+    holdBin: $('hold-bin-input') ? $('hold-bin-input').value : '',
+    editBinOrder: editingParkBin,
+    editBinVal: editInput ? editInput.value : '',
     activeId: document.activeElement && document.activeElement.id,
     screen: ['ready', 'camera', 'order', 'no', 'fatal'].find((k) => !$('screen-' + k).classList.contains('hidden'))
   };
@@ -839,9 +904,25 @@ function restoreUi(ui) {
   else if (ui.readyVal && ui.activeId === 'isbn-input') $('isbn-input').value = ui.readyVal;
   if (ui.orderVal && (ui.activeId === 'order-isbn' || document.activeElement === $('order-isbn'))) $('order-isbn').value = ui.orderVal;
   if (ui.activeId === 'park-note') $('park-note').value = ui.parkNote;
+  if (ui.holdOpen && $('hold-box')) {
+    $('hold-box').classList.remove('hidden');
+    document.body.classList.add('hold-open');
+    if ($('hold-bin-input')) $('hold-bin-input').value = ui.holdBin || '';
+    updateHoldPanel();
+  }
+  if (ui.editBinOrder) {
+    editingParkBin = ui.editBinOrder;
+    if (sheetMode === 'parked') {
+      fillQueue('parked');
+      const editInput = document.querySelector('[data-edit-bin-input="' + ui.editBinOrder.replace(/"/g, '') + '"]');
+      if (editInput) editInput.value = ui.editBinVal || '';
+    }
+  }
   const el = ui.activeId && $(ui.activeId);
   if (el && typeof el.focus === 'function' && !el.disabled) {
-    try { el.focus(); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
+    try { focusNoScroll(el); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
+  } else if (ui.holdOpen && $('hold-bin-input') && ui.activeId === 'hold-bin-input') {
+    focusNoScroll($('hold-bin-input'));
   }
 }
 function applyPayload(d) {
@@ -919,6 +1000,17 @@ function render(flashId) {
   const ready = allComplete(o);
   $('order-name').textContent = o.order_number;
   $('order-meta').textContent = orderMeta(o);
+  const fromBin = $('from-ship-bin');
+  if (fromBin) {
+    const bin = parkBinOf(o);
+    if (o.status === 'in_progress' && bin) {
+      fromBin.textContent = 'From Ship Bin ' + bin;
+      fromBin.classList.remove('hidden');
+    } else {
+      fromBin.textContent = '';
+      fromBin.classList.add('hidden');
+    }
+  }
   const total = bookCount(o);
   const left = Math.max(0, total - scannedCount(o));
   if (ready) $('progress').textContent = total + (total === 1 ? ' book' : ' books') + ' · ready for label';
@@ -950,12 +1042,13 @@ function render(flashId) {
   $('tiles').classList.toggle('picking', picking());
   $('decide').classList.toggle('hidden', picking());
   if (picking()) $('btn-park-confirm').disabled = missSel.size === 0;
+  if (holding()) updateHoldPanel();
   const lb = $('lock-banner');
   if (ready) {
     if (!lb.classList.contains('alert')) lb.textContent = LOCK_LABEL;
     $('barcode-human').textContent = o.order_number;
     try { drawCode128($('order-barcode'), o.order_number); } catch (e) { $('order-msg').textContent = 'Barcode error: ' + e.message; }
-    if (!picking()) setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
+    if (!picking() && !holding()) setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 60);
   } else if (!lb.classList.contains('alert')) {
     lb.textContent = LOCK_OPEN;
   }
@@ -970,6 +1063,7 @@ function syncScreenFromState(ui) {
       missSel = new Set();
       lockBuf = '';
       $('park-box').classList.add('hidden');
+      closeHoldBox(false);
       warn('');
       $('lock-banner').classList.remove('alert');
       show('order');
@@ -983,6 +1077,7 @@ function syncScreenFromState(ui) {
     lockBuf = '';
     $('park-box').classList.add('hidden');
     $('park-note').value = '';
+    closeHoldBox(false);
     show('ready');
     $('ready-msg').textContent = 'This phone no longer has an open order. Live list refreshed.';
   }
@@ -1005,7 +1100,10 @@ function showNoMatch(isbn) {
   const btn = $('btn-resume-parked');
   if (parked) {
     $('no-title').textContent = 'Parked — not opened';
-    $('no-body').textContent = parked.order_number + ' is parked and still needs this ISBN. Parked orders do not open from a scan. Resume it, or scan a book from a waiting order.';
+    const parkedBin = parkBinOf(parked);
+    $('no-body').textContent = parkedBin
+      ? (parked.order_number + ' is parked in Ship Bin ' + parkedBin + ' and still needs this ISBN. Parked orders do not open from a scan. Resume it, or scan a book from a waiting order.')
+      : (parked.order_number + ' is parked and still needs this ISBN. Parked orders do not open from a scan. Resume it, or scan a book from a waiting order.');
     btn.classList.remove('hidden');
     btn.dataset.resume = parked.order_number;
     btn.textContent = 'Resume ' + parked.order_number;
@@ -1067,6 +1165,7 @@ async function onReadyScan() {
       lockBuf = '';
       $('park-box').classList.add('hidden');
       $('park-note').value = '';
+      closeHoldBox(false);
       $('order-msg').textContent = '';
       warn('');
       $('lock-banner').classList.remove('alert');
@@ -1123,7 +1222,7 @@ async function onOrderScan() {
     else warn(e.message || 'Scan failed');
   } finally {
     setBusy(false);
-    if (currentOrder() && !labelReady()) $('order-isbn').focus();
+    if (currentOrder() && !labelReady() && !holding()) focusNoScroll($('order-isbn'));
   }
   if (matched) maybeAutoPrintCompleted(currentOrder(), wasComplete);
 }
@@ -1141,6 +1240,7 @@ async function runOrderAction(action, extra, after) {
       lockBuf = '';
       $('park-box').classList.add('hidden');
       $('park-note').value = '';
+      closeHoldBox(false);
       $('lock-banner').classList.remove('alert');
       renderCounts();
       show('ready');
@@ -1165,7 +1265,71 @@ function shipOrder() {
   if (!labelReady()) { $('order-msg').textContent = 'Tap "All books picked – show label barcode" first.'; return; }
   runOrderAction('shipped');
 }
-function holdOrder() { runOrderAction('park'); }
+function updateHoldPanel() {
+  const input = $('hold-bin-input');
+  const confirmBtn = $('btn-hold-confirm');
+  const warnEl = $('hold-bin-warn');
+  const bins = $('hold-bins');
+  if (!input || !confirmBtn || !warnEl || !bins) return;
+  const value = String(input.value || '').trim();
+  confirmBtn.textContent = value ? ('Park in Ship Bin ' + value) : 'Park without bin';
+  const current = currentOrder();
+  const occupant = parkedBinOccupant(value, current && current.order_number);
+  warnEl.textContent = occupant ? ('Note: Ship Bin ' + value + ' already holds ' + occupant.order_number) : '';
+  const occupied = new Set((state && state.orders ? state.orders : [])
+    .filter((o) => o.status === 'parked' && parkBinOf(o))
+    .map((o) => parkBinOf(o)));
+  if (!bins.childElementCount) {
+    bins.innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const n = String(i + 1);
+      return '<button type="button" class="hold-bin" data-hold-bin="' + n + '">' + n + '</button>';
+    }).join('');
+  }
+  bins.querySelectorAll('.hold-bin').forEach((btn) => {
+    const n = btn.dataset.holdBin;
+    btn.classList.toggle('on', value === n);
+    btn.classList.toggle('occupied', occupied.has(n));
+    btn.disabled = busy;
+  });
+}
+function openHoldBox() {
+  if (busy || !currentOrder()) return;
+  if (holding()) { closeHoldBox(true); return; }
+  missSel = new Set();
+  $('park-box').classList.add('hidden');
+  const existing = parkBinOf(currentOrder());
+  $('hold-bin-input').value = existing;
+  $('hold-box').classList.remove('hidden');
+  document.body.classList.add('hold-open');
+  updateHoldPanel();
+  render();
+  const dock = $('action-dock');
+  const box = $('hold-box');
+  if (dock && box) {
+    const dockRect = dock.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    if (boxRect.bottom > dockRect.bottom) dock.scrollTop += (boxRect.bottom - dockRect.bottom + 8);
+  }
+  setTimeout(() => { const el = $('hold-bin-input'); if (el && !el.disabled) focusNoScroll(el); }, 40);
+}
+function closeHoldBox(refocus) {
+  const box = $('hold-box');
+  if (!box) return;
+  box.classList.add('hidden');
+  document.body.classList.remove('hold-open');
+  if ($('hold-bin-input')) $('hold-bin-input').value = '';
+  if ($('hold-bin-warn')) $('hold-bin-warn').textContent = '';
+  if ($('btn-hold-confirm')) $('btn-hold-confirm').textContent = 'Park without bin';
+  if (refocus && currentOrder() && !labelReady()) {
+    setTimeout(() => { const el = $('order-isbn'); if (el && !el.disabled) focusNoScroll(el); }, 50);
+  }
+}
+function holdOrder() { openHoldBox(); }
+function confirmHold() {
+  if (busy || !currentOrder() || !holding()) return;
+  const bin = String($('hold-bin-input').value || '').trim().slice(0, 64);
+  runOrderAction('park', { park_bin: bin || null }, null);
+}
 function releaseOrder() {
   if (!confirm('Release this order back to Waiting? Scanned books on this order will be cleared.')) return;
   runOrderAction('release');
@@ -1197,6 +1361,7 @@ async function resumeOrder(orderNumber) {
     lockBuf = '';
     $('park-box').classList.add('hidden');
     $('park-note').value = '';
+    closeHoldBox(false);
     $('order-msg').textContent = '';
     warn('');
     $('lock-banner').classList.remove('alert');
@@ -1236,6 +1401,7 @@ async function confirmReset() {
     missSel = new Set();
     lockBuf = '';
     $('park-box').classList.add('hidden');
+    closeHoldBox(false);
     $('isbn-input').value = '';
     $('order-isbn').value = '';
     $('ready-msg').classList.add('ok');
@@ -1352,7 +1518,34 @@ function queueRow(o) {
   const claim = (o.status === 'in_progress' && o.claimed_by)
     ? '<div class="qmeta qclaim">Claimed by ' + esc(o.claimed_by) + '</div>'
     : '';
-  return '<div class="qrow"><div><div class="qord">' + esc(o.order_number) + '</div>' + claim + '<div class="qmeta">' + esc(extra) + '</div></div>' + actions + '</div>';
+  let binBlock = '';
+  if (o.status === 'parked') {
+    if (editingParkBin === o.order_number) {
+      binBlock = '<div class="qbin-edit"><input type="text" maxlength="64" autocomplete="off" data-edit-bin-input="' + esc(o.order_number) + '" value="' + esc(parkBinOf(o)) + '" placeholder="Ship Bin #"><button type="button" class="btn primary" data-save-bin="' + esc(o.order_number) + '">Save</button><button type="button" class="btn" data-cancel-bin="' + esc(o.order_number) + '">Cancel</button></div>';
+    } else {
+      binBlock = '<div class="qbin">' + shipBinBadgeHtml(o) + '<button type="button" class="btn" data-edit-bin="' + esc(o.order_number) + '">Edit bin</button></div>';
+    }
+  }
+  return '<div class="qrow"><div><div class="qord">' + esc(o.order_number) + '</div>' + claim + binBlock + '<div class="qmeta">' + esc(extra) + '</div></div>' + actions + '</div>';
+}
+async function saveParkBin(orderNumber) {
+  if (!orderNumber || busy) return;
+  const input = document.querySelector('[data-edit-bin-input="' + String(orderNumber).replace(/"/g, '') + '"]');
+  const bin = input ? String(input.value || '').trim().slice(0, 64) : '';
+  setBusy(true);
+  $('sheet-error').textContent = '';
+  try {
+    const d = await apiPost({ action: 'set_park_bin', station_id: STATION, order_number: orderNumber, park_bin: bin || null });
+    applyPayload(d);
+    editingParkBin = '';
+    renderCounts();
+    if (sheetMode === 'parked') fillQueue('parked');
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'sheet');
+    else $('sheet-error').textContent = e.message || 'Could not update Ship Bin #';
+  } finally {
+    setBusy(false);
+  }
 }
 function fillQueue(status) {
   const list = state.orders.filter((o) => o.status === status).sort(byAge);
@@ -1377,6 +1570,7 @@ function openSheet() {
 }
 function closeSheet() {
   sheetMode = null;
+  editingParkBin = '';
   $('overlay').classList.add('hidden');
   $('sheet-error').textContent = '';
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.remove('on'));
@@ -1661,6 +1855,7 @@ function renderPackingSlip(order) {
   root.setAttribute('aria-hidden', 'false');
 }
 function scanInputForFocus() {
+  if (holding() && $('hold-bin-input') && !$('hold-bin-input').disabled) return $('hold-bin-input');
   const orderScreen = $('screen-order') && !$('screen-order').classList.contains('hidden');
   const scanArea = $('scan-area');
   if (orderScreen && scanArea && !scanArea.classList.contains('hidden')) {
@@ -1676,7 +1871,7 @@ function scanInputForFocus() {
 function refocusScanAfterPrint() {
   const el = scanInputForFocus();
   if (!el || typeof el.focus !== 'function') return;
-  try { el.focus(); } catch (_) {}
+  focusNoScroll(el);
 }
 function scheduleScanRefocus() {
   clearTimeout(printFocusTimer);
@@ -1828,9 +2023,21 @@ function bind() {
   $('btn-reprint-last').onclick = () => reprintLastSlip();
   $('btn-done').onclick = () => shipOrder();
   $('btn-hold').onclick = () => holdOrder();
+  $('btn-hold-cancel').onclick = () => { closeHoldBox(true); render(); };
+  $('btn-hold-confirm').onclick = () => confirmHold();
+  $('hold-bin-input').addEventListener('input', () => updateHoldPanel());
+  $('hold-bin-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmHold(); } });
+  $('hold-bins').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-hold-bin]');
+    if (!btn || busy) return;
+    $('hold-bin-input').value = btn.dataset.holdBin;
+    updateHoldPanel();
+    focusNoScroll($('hold-bin-input'));
+  });
   $('btn-release').onclick = () => releaseOrder();
   $('btn-park').onclick = () => {
     if (busy || !currentOrder()) return;
+    closeHoldBox(false);
     missSel = new Set();
     $('park-box').classList.remove('hidden');
     $('btn-park-confirm').disabled = true;
@@ -1874,6 +2081,27 @@ function bind() {
     if (resume && resume.dataset.resume) resumeOrder(resume.dataset.resume);
     const printSlip = ev.target.closest('[data-print-slip]');
     if (printSlip && printSlip.dataset.printSlip) printOrderSlip(printSlip.dataset.printSlip);
+    const editBin = ev.target.closest('[data-edit-bin]');
+    if (editBin && editBin.dataset.editBin) {
+      editingParkBin = editBin.dataset.editBin;
+      if (sheetMode === 'parked') fillQueue('parked');
+      const input = document.querySelector('[data-edit-bin-input="' + editingParkBin.replace(/"/g, '') + '"]');
+      if (input) { input.focus(); input.select(); }
+      return;
+    }
+    const saveBin = ev.target.closest('[data-save-bin]');
+    if (saveBin && saveBin.dataset.saveBin) { saveParkBin(saveBin.dataset.saveBin); return; }
+    const cancelBin = ev.target.closest('[data-cancel-bin]');
+    if (cancelBin) {
+      editingParkBin = '';
+      if (sheetMode === 'parked') fillQueue('parked');
+    }
+  });
+  $('sheet-body').addEventListener('keydown', (ev) => {
+    const input = ev.target.closest('[data-edit-bin-input]');
+    if (!input) return;
+    if (ev.key === 'Enter') { ev.preventDefault(); saveParkBin(input.dataset.editBinInput); }
+    if (ev.key === 'Escape') { ev.preventDefault(); editingParkBin = ''; if (sheetMode === 'parked') fillQueue('parked'); }
   });
   document.querySelectorAll('.tab').forEach((btn) => { btn.onclick = () => openTab(btn.dataset.tab); });
   $('tiles').addEventListener('click', (ev) => {
@@ -1900,14 +2128,15 @@ function bind() {
       if (coverLightboxOpen()) { closeCoverLightbox(); return; }
       if (!$('reset-overlay').classList.contains('hidden')) { closeReset(); return; }
       if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
+      if (holding()) { closeHoldBox(true); render(); return; }
       if (!$('overlay').classList.contains('hidden')) { closeSheet(); return; }
     }
     if (coverLightboxOpen()) return;
     const order = currentOrder();
     if (!order || $('screen-order').classList.contains('hidden')) return;
     const tid = e.target && e.target.id;
-    if (tid === 'park-note') return;
-    if (tid === 'order-isbn' && !labelReady() && !picking()) return;
+    if (tid === 'park-note' || tid === 'hold-bin-input') return;
+    if (tid === 'order-isbn' && !labelReady() && !picking() && !holding()) return;
     if (e.key === 'Enter' || e.key === ' ' || (e.key && e.key.length === 1)) {
       e.preventDefault();
       e.stopPropagation();
