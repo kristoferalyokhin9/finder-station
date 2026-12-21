@@ -259,6 +259,61 @@
     }
     #stats-modal { align-items: center; z-index: 80; background: rgba(10, 16, 28, .72); padding: 16px; }
     #stats-modal.hidden { display: none !important; }
+    #parked-choice-modal { align-items: center; z-index: 80; background: rgba(10, 16, 28, .72); padding: 16px; }
+    #parked-choice-modal.hidden { display: none !important; }
+    .parked-choice-card {
+      background: #fff; width: min(680px, 100%); max-height: calc(100dvh - 32px); overflow: auto;
+      border-radius: 14px; padding: 16px 16px 18px; box-shadow: 0 16px 48px rgba(0,0,0,.35);
+      border: 3px solid #1e3a5c; color: #1f2530;
+    }
+    .parked-choice-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .parked-choice-head h2 { font-size: 22px; font-weight: 900; color: #1e3a5c; }
+    #btn-parked-choice-close {
+      flex: none; min-width: 48px; min-height: 48px; padding: 8px 12px; font-size: 22px; font-weight: 900; line-height: 1;
+    }
+    .parked-choice-book {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px;
+      border: 2px solid #1e3a5c; border-radius: 10px; background: #f7f9fc; margin-bottom: 14px;
+    }
+    .parked-choice-book .cover-thumb, .parked-choice-book .cover-placeholder { width: 76px; height: 104px; }
+    .parked-choice-book-title { font-size: 18px; font-weight: 900; color: #1e3a5c; line-height: 1.3; }
+    .parked-choice-book-isbn {
+      font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 800;
+      color: #3d4654; margin-top: 6px; word-break: break-all;
+    }
+    .parked-choice-section { font-size: 13px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #1e3a5c; margin: 0 0 8px; }
+    .parked-choice-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 10px; border: 2px solid #1e3a5c; border-radius: 10px; margin-bottom: 8px; background: #fff8ea;
+    }
+    .parked-choice-ord { font-weight: 900; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; color: #1e3a5c; }
+    .parked-choice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+    .parked-choice-progress { font-size: 14px; font-weight: 800; color: #3d4654; }
+    .parked-choice-assign {
+      flex: none; min-width: 168px; min-height: 52px; background: #1e3a5c; color: #fff;
+      border: 0; border-radius: 8px; font-weight: 900; font-size: 15px; cursor: pointer; padding: 10px 12px;
+    }
+    .parked-choice-assign:disabled, .parked-choice-next:disabled, .parked-choice-cancel:disabled { opacity: .55; cursor: wait; }
+    .parked-choice-next-wrap {
+      margin-top: 14px; padding: 14px; border: 3px solid #1f8a4c; border-radius: 12px; background: #eef8f1;
+    }
+    .parked-choice-next {
+      display: block; width: 100%; min-height: 64px; background: #1f8a4c; color: #fff;
+      border: 0; border-radius: 10px; font-weight: 900; font-size: clamp(18px, 3.4vw, 22px); cursor: pointer; padding: 14px 12px;
+    }
+    .parked-choice-next-sub { font-size: 14px; font-weight: 800; color: #1f4d32; margin-top: 8px; text-align: center; line-height: 1.35; }
+    .parked-choice-none {
+      margin-top: 14px; padding: 14px; border: 2px solid #c9ced6; border-radius: 12px; background: #f3f4f6; text-align: center;
+    }
+    .parked-choice-none-note { font-size: 16px; font-weight: 800; color: #5a6575; margin-bottom: 10px; }
+    .parked-choice-cancel {
+      width: 100%; min-height: 52px; background: #fff; color: #1e3a5c;
+      border: 2px solid #1e3a5c; border-radius: 8px; font-weight: 900; font-size: 16px; cursor: pointer; padding: 10px 12px;
+    }
+    @media (max-width: 640px) {
+      .parked-choice-row { flex-direction: column; align-items: stretch; }
+      .parked-choice-assign { width: 100%; }
+    }
     .stats-card {
       background: #fff; width: min(760px, 100%); max-height: calc(100dvh - 32px); overflow: auto;
       border-radius: 14px; padding: 16px 16px 14px; box-shadow: 0 16px 48px rgba(0,0,0,.35);
@@ -478,9 +533,9 @@
       .top-chrome, .station, .split, .pane-left, .pane-right, .body, .card.multi {
         height: auto !important; max-height: none !important; overflow: visible !important;
       }
-      .test-banner, .top-chrome, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box, #reprint-modal, #stats-modal,
+      .test-banner, .top-chrome, .station, .overlay, #reset-overlay, #name-overlay, #cover-lightbox, #hold-box, #reprint-modal, #stats-modal, #parked-choice-modal,
       body > *:not(#packing-slip-print-root) { display: none !important; }
-      #reprint-modal, #stats-modal { display: none !important; }
+      #reprint-modal, #stats-modal, #parked-choice-modal { display: none !important; }
       #packing-slip-print-root {
         display: block !important;
         color: #000; background: #fff;
@@ -733,6 +788,18 @@
     <div class="stats-section">Hourly Breakdown</div>
     <div id="stats-hours"></div>
     <div class="stats-foot">Based on shipped order timestamps · Updates live every 3s</div>
+  </div>
+</div>
+<div class="overlay hidden" id="parked-choice-modal">
+  <div class="parked-choice-card" role="dialog" aria-modal="true" aria-labelledby="parked-choice-title">
+    <div class="parked-choice-head">
+      <h2 id="parked-choice-title">Parked order needs this book</h2>
+      <button type="button" class="btn" id="btn-parked-choice-close" aria-label="Close">✕</button>
+    </div>
+    <div class="parked-choice-book" id="parked-choice-book"></div>
+    <div class="parked-choice-section">Assign to Parked Order</div>
+    <div id="parked-choice-list"></div>
+    <div id="parked-choice-next"></div>
   </div>
 </div>
 <div id="packing-slip-print-root" aria-hidden="true">
@@ -1006,6 +1073,11 @@ function closeCoverLightbox() {
     if (closeBtn) focusNoScroll(closeBtn);
     return;
   }
+  if (parkedChoiceModalOpen()) {
+    const closeBtn = $('btn-parked-choice-close');
+    if (closeBtn) focusNoScroll(closeBtn);
+    return;
+  }
   const el = scanInputForFocus();
   if (el && typeof el.focus === 'function' && !el.disabled) {
     try { el.focus(); } catch (_) {}
@@ -1120,6 +1192,7 @@ let camRaf = 0;
 let html5Qr = null;
 let camBusy = false;
 let lastFlashId = null;
+let parkedChoiceIsbn = '';
 let autoPrintOn = loadAutoPrint();
 let printFocusTimer = 0;
 let autoPrintedOrder = '';
@@ -1176,9 +1249,9 @@ function setSync(kind) {
 function setBusy(on) {
   busy = !!on;
   document.body.classList.toggle('is-busy', busy);
-  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-reprint-modal', 'btn-stats-modal', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm'];
+  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-reprint-modal', 'btn-stats-modal', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm', 'btn-parked-choice-close'];
   ids.forEach((id) => { const el = $(id); if (el) el.disabled = ((id === 'btn-reprint-modal' || id === 'btn-stats-modal') ? !state : (busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()))); });
-  document.querySelectorAll('.hold-bin, [data-edit-bin], [data-save-bin], [data-cancel-bin], [data-edit-bin-input]').forEach((el) => { el.disabled = busy; });
+  document.querySelectorAll('.hold-bin, [data-edit-bin], [data-save-bin], [data-cancel-bin], [data-edit-bin-input], [data-assign-parked], #btn-parked-choice-next, #btn-parked-choice-cancel').forEach((el) => { el.disabled = busy; });
   if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
 }
 function show(w) {
@@ -1227,7 +1300,9 @@ function captureUi() {
     screen: ['ready', 'camera', 'order', 'no', 'fatal'].find((k) => !$('screen-' + k).classList.contains('hidden')),
     reprintOpen: reprintModalOpen(),
     reprintSearch: $('reprint-search') ? $('reprint-search').value : '',
-    statsOpen: statsModalOpen()
+    statsOpen: statsModalOpen(),
+    parkedChoiceOpen: parkedChoiceModalOpen(),
+    parkedChoiceIsbn: parkedChoiceIsbn
   };
 }
 function restoreUi(ui) {
@@ -1271,6 +1346,19 @@ function restoreUi(ui) {
       if (closeBtn) focusNoScroll(closeBtn);
       return;
     }
+  }
+  if (ui.parkedChoiceOpen && ui.parkedChoiceIsbn) {
+    parkedChoiceIsbn = ui.parkedChoiceIsbn;
+    const modal = $('parked-choice-modal');
+    if (modal) modal.classList.remove('hidden');
+    renderParkedChoiceModal();
+    const closeBtn = $('btn-parked-choice-close');
+    if (closeBtn && (ui.activeId === 'btn-parked-choice-close' || !ui.activeId)) focusNoScroll(closeBtn);
+    else {
+      const active = ui.activeId && $(ui.activeId);
+      if (active && typeof active.focus === 'function' && !active.disabled) focusNoScroll(active);
+    }
+    return;
   }
   const el = ui.activeId && $(ui.activeId);
   if (el && typeof el.focus === 'function' && !el.disabled) {
@@ -1350,6 +1438,7 @@ function renderCounts() {
   else if (sheetMode && sheetMode !== 'samples') fillQueue(sheetMode);
   if (reprintModalOpen()) renderReprintResults();
   if (statsModalOpen()) renderStatsModal();
+  if (parkedChoiceModalOpen()) renderParkedChoiceModal();
 }
 function renderStationPill() {
   $('station-label').textContent = stationName;
@@ -1421,6 +1510,7 @@ function syncScreenFromState(ui) {
   const camOpen = ui && ui.screen === 'camera';
   if (camOpen) { renderCounts(); return; }
   if (order) {
+    if (parkedChoiceModalOpen()) closeParkedChoiceModal(false);
     if ($('screen-order').classList.contains('hidden')) {
       missSel = new Set();
       lockBuf = '';
@@ -1446,16 +1536,22 @@ function syncScreenFromState(ui) {
   renderCounts();
   restoreUi(ui);
 }
+function lineNeedsCode(l, isbn) {
+  return (norm(l.isbn) === isbn || norm(l.sku) === isbn) && Number(l.scanned_qty) < Number(l.qty);
+}
+function ordersNeeding(status, isbn) {
+  return (state && state.orders ? state.orders : [])
+    .filter((o) => o.status === status && itemsOf(o).some((l) => lineNeedsCode(l, isbn)))
+    .sort(byAge);
+}
 function oldestWaitingNeeding(isbn) {
-  return (state.orders || [])
+  return ordersNeeding('waiting', isbn)[0] || (state.orders || [])
     .filter((o) => o.status === 'waiting' && itemsOf(o).some((l) => norm(l.isbn) === isbn && Number(l.scanned_qty) < Number(l.qty)))
     .sort(byAge)[0] || null;
 }
 function showNoMatch(isbn) {
   $('no-isbn').textContent = isbn;
-  const parked = (state.orders || [])
-    .filter((o) => o.status === 'parked' && itemsOf(o).some((l) => norm(l.isbn) === isbn && Number(l.scanned_qty) < Number(l.qty)))
-    .sort(byAge)[0];
+  const parked = ordersNeeding('parked', isbn)[0];
   const claimed = (state.orders || [])
     .filter((o) => o.status === 'in_progress' && itemsOf(o).some((l) => norm(l.isbn) === isbn))
     .sort(byAge)[0];
@@ -1468,17 +1564,20 @@ function showNoMatch(isbn) {
       : (parked.order_number + ' is parked and still needs this ISBN. Parked orders do not open from a scan. Resume it, or scan a book from a waiting order.');
     btn.classList.remove('hidden');
     btn.dataset.resume = parked.order_number;
+    btn.dataset.isbn = isbn;
     btn.textContent = 'Resume ' + parked.order_number;
   } else if (claimed) {
     $('no-title').textContent = 'Already claimed';
     $('no-body').textContent = claimed.order_number + ' still needs this ISBN and is claimed by ' + (claimed.claimed_by || 'another phone') + '. Scan a book from a waiting order.';
     btn.classList.add('hidden');
     btn.dataset.resume = '';
+    btn.dataset.isbn = '';
   } else {
     $('no-title').textContent = 'No multi order — put back';
     $('no-body').textContent = 'No waiting multi-book order needs this ISBN. Put the book back.';
     btn.classList.add('hidden');
     btn.dataset.resume = '';
+    btn.dataset.isbn = '';
   }
   show('no');
 }
@@ -1511,29 +1610,33 @@ async function refreshState(silent) {
     if ($('screen-ready').classList.contains('hidden') === false) $('ready-msg').textContent = 'Live refresh failed. Retrying…';
   }
 }
-async function onReadyScan() {
-  if (busy || !state || currentOrder()) return;
-  const isbn = norm($('isbn-input').value);
-  $('ready-msg').textContent = '';
-  $('ready-msg').classList.remove('ok');
-  if (isbn.length < 10) { $('ready-msg').textContent = 'Not a valid ISBN'; return; }
+function resetReadyOrderScreen() {
+  missSel = new Set();
+  lockBuf = '';
+  $('park-box').classList.add('hidden');
+  $('park-note').value = '';
+  closeHoldBox(false);
+  $('order-msg').textContent = '';
+  warn('');
+  $('lock-banner').classList.remove('alert');
+}
+function scannedLineFor(order, isbn) {
+  return itemsOf(order).find((l) => norm(l.isbn) === isbn || norm(l.sku) === isbn) || null;
+}
+function openMatchedReadyOrder(d, isbn) {
+  resetReadyOrderScreen();
+  const scanned = scannedLineFor(d.order || d.active_order, isbn);
+  show('order');
+  render(scanned ? scanned.id : null);
+}
+async function claimReadyScan(isbn) {
   setBusy(true);
   try {
     const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
     applyPayload(d);
     $('isbn-input').value = '';
     if (d.result === 'matched') {
-      missSel = new Set();
-      lockBuf = '';
-      $('park-box').classList.add('hidden');
-      $('park-note').value = '';
-      closeHoldBox(false);
-      $('order-msg').textContent = '';
-      warn('');
-      $('lock-banner').classList.remove('alert');
-      const scanned = itemsOf(d.order || d.active_order).find((l) => norm(l.isbn) === isbn);
-      show('order');
-      render(scanned ? scanned.id : null);
+      openMatchedReadyOrder(d, isbn);
     } else if (d.result === 'no_match') {
       showNoMatch(isbn);
       renderCounts();
@@ -1549,6 +1652,54 @@ async function onReadyScan() {
     if (!overlayModalOpen() && !currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
   }
   if (currentOrder()) maybeAutoPrintCompleted(currentOrder(), false);
+}
+async function resumeAndScanParked(orderNumber, isbn) {
+  if (!orderNumber || !isbn || busy) return;
+  if (currentOrder()) {
+    $('ready-msg').textContent = 'Park, ship, or release the open order before resuming another.';
+    return;
+  }
+  setBusy(true);
+  try {
+    const d = await apiPost({ action: 'resume_and_scan', station_id: STATION, order_number: orderNumber, isbn });
+    applyPayload(d);
+    $('isbn-input').value = '';
+    if (d.result === 'matched' || d.active_order) {
+      openMatchedReadyOrder(d, isbn);
+      if (d.result && d.result !== 'matched') {
+        warn(d.result === 'already_scanned'
+          ? 'Extra copy — this book is already fully packed for this order.'
+          : ('Scan result: ' + d.result));
+      }
+    } else if (d.result === 'no_match') {
+      showNoMatch(isbn);
+      renderCounts();
+    } else {
+      $('ready-msg').textContent = 'Scan result: ' + (d.result || 'unknown');
+      renderCounts();
+    }
+  } catch (e) {
+    if (e.status === 409) await handleConflict(e, 'ready');
+    else $('ready-msg').textContent = e.message || 'Could not assign this book to the parked order';
+  } finally {
+    setBusy(false);
+    if (!overlayModalOpen() && !currentOrder() && !$('screen-ready').classList.contains('hidden')) $('isbn-input').focus();
+    else if (!overlayModalOpen() && currentOrder() && !labelReady()) focusNoScroll($('order-isbn'));
+  }
+  if (currentOrder()) maybeAutoPrintCompleted(currentOrder(), false);
+}
+async function onReadyScan() {
+  if (busy || !state || currentOrder() || parkedChoiceModalOpen()) return;
+  const isbn = norm($('isbn-input').value);
+  $('ready-msg').textContent = '';
+  $('ready-msg').classList.remove('ok');
+  if (isbn.length < 10) { $('ready-msg').textContent = 'Not a valid ISBN'; return; }
+  if (ordersNeeding('parked', isbn).length) {
+    $('isbn-input').value = '';
+    openParkedChoiceModal(isbn);
+    return;
+  }
+  await claimReadyScan(isbn);
 }
 async function onOrderScan() {
   const order = currentOrder();
@@ -2260,8 +2411,114 @@ function statsModalOpen() {
   const modal = $('stats-modal');
   return !!(modal && !modal.classList.contains('hidden'));
 }
+function parkedChoiceModalOpen() {
+  const modal = $('parked-choice-modal');
+  return !!(modal && !modal.classList.contains('hidden'));
+}
 function overlayModalOpen() {
-  return reprintModalOpen() || statsModalOpen();
+  return reprintModalOpen() || statsModalOpen() || parkedChoiceModalOpen();
+}
+function parkedChoiceBookLine(isbn) {
+  const parked = ordersNeeding('parked', isbn);
+  const waiting = ordersNeeding('waiting', isbn);
+  const pools = parked.concat(waiting);
+  for (let i = 0; i < pools.length; i++) {
+    const line = itemsOf(pools[i]).find((l) => lineNeedsCode(l, isbn));
+    if (line) return line;
+  }
+  return { isbn: isbn, sku: isbn, title: 'Scanned book' };
+}
+function parkedChoiceBinHtml(o) {
+  const bin = parkBinOf(o);
+  return bin
+    ? '<span class="ship-bin-badge">SHIP BIN ' + esc(bin) + '</span>'
+    : '<span class="ship-bin-none">No bin</span>';
+}
+function renderParkedChoiceModal() {
+  const isbn = parkedChoiceIsbn;
+  const bookEl = $('parked-choice-book');
+  const listEl = $('parked-choice-list');
+  const nextEl = $('parked-choice-next');
+  if (!isbn || !bookEl || !listEl || !nextEl) return;
+  const line = parkedChoiceBookLine(isbn);
+  bookEl.innerHTML = coverThumbHtml(line) +
+    '<div>' +
+      '<div class="parked-choice-book-title">' + esc(line.title || 'Scanned book') + '</div>' +
+      '<div class="parked-choice-book-isbn">' + esc(isbn) + '</div>' +
+    '</div>';
+  bookEl.querySelectorAll('img.cover-thumb').forEach((img) => {
+    img.addEventListener('error', () => onCoverImgError(img));
+  });
+  const parked = ordersNeeding('parked', isbn);
+  listEl.innerHTML = parked.length
+    ? parked.map((o) => {
+        return '<div class="parked-choice-row">' +
+          '<div>' +
+            '<div class="parked-choice-ord">' + esc(o.order_number) + '</div>' +
+            '<div class="parked-choice-meta">' +
+              parkedChoiceBinHtml(o) +
+              '<span class="parked-choice-progress">' + scannedCount(o) + ' / ' + bookCount(o) + ' books scanned</span>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="parked-choice-assign" data-assign-parked="' + esc(o.order_number) + '">Assign to Parked ' + esc(o.order_number) + '</button>' +
+        '</div>';
+      }).join('')
+    : '<div class="parked-choice-none-note">No parked orders still need this book.</div>';
+  const waiting = ordersNeeding('waiting', isbn);
+  if (waiting.length) {
+    const oldest = waiting[0];
+    nextEl.innerHTML = '<div class="parked-choice-next-wrap">' +
+      '<button type="button" class="parked-choice-next" id="btn-parked-choice-next">Move on to Next Order (' + esc(oldest.order_number) + ')</button>' +
+      '<div class="parked-choice-next-sub">Leaves parked order in its bin · ' + waiting.length + ' waiting order' + (waiting.length === 1 ? '' : 's') + ' need this book</div>' +
+    '</div>';
+  } else {
+    nextEl.innerHTML = '<div class="parked-choice-none">' +
+      '<div class="parked-choice-none-note">No waiting orders need this book.</div>' +
+      '<button type="button" class="parked-choice-cancel" id="btn-parked-choice-cancel">Cancel / Put Back</button>' +
+    '</div>';
+  }
+  if (busy) setBusy(true);
+}
+function openParkedChoiceModal(isbn) {
+  if (!state || !isbn) return;
+  if (reprintModalOpen()) closeReprintModal(false);
+  if (statsModalOpen()) closeStatsModal(false);
+  parkedChoiceIsbn = isbn;
+  const input = $('isbn-input');
+  if (input) input.value = '';
+  const modal = $('parked-choice-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  renderParkedChoiceModal();
+  setTimeout(() => {
+    const firstAssign = modal.querySelector('[data-assign-parked]');
+    if (firstAssign) focusNoScroll(firstAssign);
+    else {
+      const closeBtn = $('btn-parked-choice-close');
+      if (closeBtn) focusNoScroll(closeBtn);
+    }
+  }, 30);
+}
+function closeParkedChoiceModal(restoreFocus) {
+  const modal = $('parked-choice-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  parkedChoiceIsbn = '';
+  if (restoreFocus === false) return;
+  const el = $('isbn-input');
+  if (el && typeof el.focus === 'function' && !el.disabled) focusNoScroll(el);
+}
+async function assignParkedChoice(orderNumber) {
+  const isbn = parkedChoiceIsbn;
+  if (!orderNumber || !isbn || busy) return;
+  closeParkedChoiceModal(false);
+  await resumeAndScanParked(orderNumber, isbn);
+}
+async function moveOnParkedChoice() {
+  const isbn = parkedChoiceIsbn;
+  if (!isbn || busy) return;
+  closeParkedChoiceModal(false);
+  await claimReadyScan(isbn);
 }
 function focusReprintSearch() {
   const el = $('reprint-search');
@@ -2613,6 +2870,11 @@ function refocusScanAfterPrint() {
     if (closeBtn) focusNoScroll(closeBtn);
     return;
   }
+  if (parkedChoiceModalOpen()) {
+    const closeBtn = $('btn-parked-choice-close');
+    if (closeBtn) focusNoScroll(closeBtn);
+    return;
+  }
   const el = scanInputForFocus();
   if (!el || typeof el.focus !== 'function') return;
   focusNoScroll(el);
@@ -2772,6 +3034,21 @@ function bind() {
   $('btn-stats-modal').onclick = () => openStatsModal();
   $('btn-stats-close').onclick = () => closeStatsModal();
   $('stats-modal').addEventListener('click', (e) => { if (e.target === $('stats-modal')) closeStatsModal(); });
+  $('btn-parked-choice-close').onclick = () => closeParkedChoiceModal();
+  $('parked-choice-modal').addEventListener('click', (e) => {
+    if (e.target === $('parked-choice-modal')) { closeParkedChoiceModal(); return; }
+    const cover = e.target.closest('[data-cover-sku]');
+    if (cover && cover.dataset.coverSku) {
+      e.preventDefault();
+      e.stopPropagation();
+      openCoverLightbox(cover.dataset.coverSku, cover.dataset.coverTitle || '', cover.dataset.coverIsbn || cover.dataset.coverSku);
+      return;
+    }
+    const assign = e.target.closest('[data-assign-parked]');
+    if (assign && assign.dataset.assignParked) { assignParkedChoice(assign.dataset.assignParked); return; }
+    if (e.target.closest('#btn-parked-choice-next')) { moveOnParkedChoice(); return; }
+    if (e.target.closest('#btn-parked-choice-cancel')) closeParkedChoiceModal();
+  });
   $('reprint-search').addEventListener('input', () => renderReprintResults());
   $('reprint-search').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); submitReprintSearch(); }
@@ -2810,7 +3087,12 @@ function bind() {
   $('btn-park-confirm').onclick = () => { if (missSel.size) markMissing(false); };
   $('btn-park-unsure').onclick = () => markMissing(true);
   $('btn-scan-another').onclick = () => show('ready');
-  $('btn-resume-parked').onclick = () => resumeOrder($('btn-resume-parked').dataset.resume || '');
+  $('btn-resume-parked').onclick = () => {
+    const orderNumber = $('btn-resume-parked').dataset.resume || '';
+    const isbn = $('btn-resume-parked').dataset.isbn || '';
+    if (isbn) resumeAndScanParked(orderNumber, isbn);
+    else resumeOrder(orderNumber);
+  };
   $('btn-end-session').onclick = () => endSession();
   $('btn-reset').onclick = () => openReset();
   $('btn-reset-cancel').onclick = () => closeReset();
@@ -2898,6 +3180,7 @@ function bind() {
       if (coverLightboxOpen()) { closeCoverLightbox(); return; }
       if (reprintModalOpen()) { closeReprintModal(); return; }
       if (statsModalOpen()) { closeStatsModal(); return; }
+      if (parkedChoiceModalOpen()) { closeParkedChoiceModal(); return; }
       if (!$('reset-overlay').classList.contains('hidden')) { closeReset(); return; }
       if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
       if (holding()) { closeHoldBox(true); render(); return; }
