@@ -2283,7 +2283,7 @@ function queueRow(o) {
       binBlock = '<div class="qbin">' + shipBinBadgeHtml(o) + '<button type="button" class="btn" data-edit-bin="' + esc(o.order_number) + '">Edit bin</button></div>';
     }
   }
-  return '<div class="qrow' + (expanded ? ' open' : '') + '" data-order="' + esc(orderNumber) + '"><div class="qrow-top"><div class="qrow-main"><div class="qrow-head"><div class="qord">' + esc(o.order_number) + '</div>' + claim + '<div class="qmeta">' + esc(extra) + '</div></div>' + binBlock + '</div>' + actions + '</div>' + (expanded ? queueItemsHtml(o) : '') + '</div>';
+  return '<div class="qrow' + (expanded ? ' open' : '') + '" data-order="' + esc(orderNumber) + '"><div class="qrow-top"><div class="qrow-main"><div class="qrow-head"><div class="qord">' + esc(o.order_number) + '</div>' + claim + '<div class="qmeta">' + esc(extra) + '</div></div></div>' + actions + '</div>' + binBlock + (expanded ? queueItemsHtml(o) : '') + '</div>';
 }
 async function saveParkBin(orderNumber) {
   if (!orderNumber || busy) return;
