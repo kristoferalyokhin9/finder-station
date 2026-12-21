@@ -78,6 +78,16 @@
       font-family: ui-monospace, Menlo, Consolas, monospace; text-align: center; letter-spacing: .04em; min-height: 48px;
     }
     #isbn-input:focus, #order-isbn:focus { outline: 3px solid #fcf1dc; border-color: #b8791a; }
+    .scanfield { position: relative; flex: 1; min-width: 0; display: flex; }
+    .scanfield input { flex: 1; min-width: 0; padding-right: 36px; }
+    .scan-clear {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent;
+      color: #8a93a1; font-size: 16px; font-weight: 800; cursor: pointer; line-height: 1;
+      display: none; align-items: center; justify-content: center; padding: 0;
+    }
+    .scanfield.has-text .scan-clear { display: inline-flex; }
+    .scan-clear:hover { color: #1e3a5c; background: #eef0f3; }
     .status-msg { min-height: 1.2em; font-size: 13px; color: #9a3a3a; margin-top: 10px; }
     .status-msg.ok { color: #1f8a4c; }
     .hidden { display: none !important; }
@@ -463,6 +473,7 @@
       .opt-hint { display: none; }
       .scanrow { margin-bottom: 8px; }
       #order-isbn, #isbn-input { min-height: 40px; font-size: 16px; padding: 8px 10px; }
+      .scanfield input { padding-right: 32px; }
       .tiles {
         grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
         gap: 8px; margin-bottom: 8px; max-height: none;
@@ -620,7 +631,10 @@
       <div class="sub" id="ready-sub">Connecting to live pack station…</div>
       <label class="isbn-label" for="isbn-input">ISBN</label>
       <div class="scanrow">
-        <input id="isbn-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan ISBN · Enter" disabled>
+        <div class="scanfield" id="scanfield-ready">
+          <input id="isbn-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan ISBN · Enter" disabled>
+          <button type="button" class="scan-clear" id="btn-clear-isbn" aria-label="Clear ISBN">✕</button>
+        </div>
         <button type="button" class="btn primary" id="btn-camera">Camera Scan</button>
       </div>
       <div class="busy-chip" id="ready-busy"><span class="spin"></span> Saving scan…</div>
@@ -657,7 +671,10 @@
       <div id="scan-area">
         <div class="opt-hint">Optional: scan another book to mark it green. You can skip this and press the button below.</div>
         <div class="scanrow">
-          <input id="order-isbn" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan another · Enter">
+          <div class="scanfield" id="scanfield-order">
+            <input id="order-isbn" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan another · Enter">
+            <button type="button" class="scan-clear" id="btn-clear-order-isbn" aria-label="Clear ISBN">✕</button>
+          </div>
           <button type="button" class="btn primary" id="btn-camera2">Camera Scan</button>
         </div>
       </div>
@@ -1177,6 +1194,9 @@ const STATION = loadStationId();
 let stationName = loadStationName(STATION);
 let state = null;
 let busy = false;
+let scanQueue = [];
+let orderScanQueue = [];
+let drainingScans = false;
 let pollTimer = 0;
 let missSel = new Set();
 let lockBuf = '';
@@ -1217,6 +1237,41 @@ function focusNoScroll(el) {
 }
 function picking() { return !$('park-box').classList.contains('hidden'); }
 function holding() { const box = $('hold-box'); return !!(box && !box.classList.contains('hidden')); }
+function scanInputsLocked() { return !!(labelReady() || picking() || holding()); }
+function orderScanEnabled() {
+  return !!(currentOrder() && $('screen-order') && !$('screen-order').classList.contains('hidden') && !scanInputsLocked());
+}
+function syncScanClearButtons() {
+  const readyWrap = $('scanfield-ready');
+  const orderWrap = $('scanfield-order');
+  const ready = $('isbn-input');
+  const orderEl = $('order-isbn');
+  if (readyWrap) readyWrap.classList.toggle('has-text', !!(ready && ready.value));
+  if (orderWrap) orderWrap.classList.toggle('has-text', !!(orderEl && orderEl.value));
+}
+function clearScanInputs() {
+  if ($('isbn-input')) $('isbn-input').value = '';
+  if ($('order-isbn')) $('order-isbn').value = '';
+  syncScanClearButtons();
+}
+function clearScanQueues() {
+  scanQueue = [];
+  orderScanQueue = [];
+}
+function syncScanInputsEnabled() {
+  const ready = $('isbn-input');
+  if (ready) ready.disabled = !state;
+  const orderEl = $('order-isbn');
+  if (orderEl) orderEl.disabled = !orderScanEnabled();
+}
+function otherFieldHasFocus() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return false;
+  const id = el.id || '';
+  if (id === 'isbn-input' || id === 'order-isbn') return false;
+  const tag = (el.tagName || '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+}
 function parkBinOf(o) {
   const v = o && o.park_bin != null ? String(o.park_bin).trim() : '';
   return v;
@@ -1249,15 +1304,22 @@ function setSync(kind) {
 function setBusy(on) {
   busy = !!on;
   document.body.classList.toggle('is-busy', busy);
-  const ids = ['isbn-input', 'order-isbn', 'btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-reprint-modal', 'btn-stats-modal', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm', 'btn-parked-choice-close'];
-  ids.forEach((id) => { const el = $(id); if (el) el.disabled = ((id === 'btn-reprint-modal' || id === 'btn-stats-modal') ? !state : (busy || (id === 'isbn-input' && !state) || (id === 'btn-reprint-last' && !loadLastSlip()))); });
+  const ids = ['btn-camera', 'btn-camera2', 'btn-all-picked', 'btn-hold', 'btn-release', 'btn-done', 'btn-park', 'btn-park-confirm', 'btn-park-unsure', 'btn-park-cancel', 'btn-reset', 'btn-samples', 'btn-resume-parked', 'btn-print-slip', 'btn-reprint-last', 'btn-reprint-modal', 'btn-stats-modal', 'btn-autoprint', 'hold-bin-input', 'btn-hold-cancel', 'btn-hold-confirm', 'btn-parked-choice-close'];
+  ids.forEach((id) => { const el = $(id); if (el) el.disabled = ((id === 'btn-reprint-modal' || id === 'btn-stats-modal') ? !state : (busy || (id === 'btn-reprint-last' && !loadLastSlip()))); });
   document.querySelectorAll('.hold-bin, [data-edit-bin], [data-save-bin], [data-cancel-bin], [data-edit-bin-input], [data-assign-parked], #btn-parked-choice-next, #btn-parked-choice-cancel').forEach((el) => { el.disabled = busy; });
+  syncScanInputsEnabled();
   if (!busy && picking()) $('btn-park-confirm').disabled = missSel.size === 0;
+  if (!busy) drainScanQueues();
 }
 function show(w) {
   ['ready', 'camera', 'order', 'no', 'fatal'].forEach((k) => $('screen-' + k).classList.toggle('hidden', k !== w));
   document.body.classList.toggle('order-open', w === 'order');
   document.body.classList.toggle('label-ready', w === 'order' && labelReady());
+  if (w === 'ready' || w === 'order') {
+    clearScanInputs();
+    if (w === 'ready') clearScanQueues();
+  }
+  syncScanInputsEnabled();
   if (w === 'ready') setTimeout(() => { if (overlayModalOpen()) return; const el = $('isbn-input'); if (el && !el.disabled && document.activeElement !== el) focusNoScroll(el); }, 50);
   if (w === 'order' && !labelReady() && !picking() && !holding()) setTimeout(() => { if (overlayModalOpen()) return; const el = $('order-isbn'); if (el && document.activeElement !== el && document.activeElement !== $('park-note') && document.activeElement !== $('hold-bin-input')) focusNoScroll(el); }, 50);
 }
@@ -1307,9 +1369,9 @@ function captureUi() {
 }
 function restoreUi(ui) {
   if (!ui) return;
-  if (ui.readyVal && document.activeElement === $('isbn-input')) $('isbn-input').value = ui.readyVal;
-  else if (ui.readyVal && ui.activeId === 'isbn-input') $('isbn-input').value = ui.readyVal;
-  if (ui.orderVal && (ui.activeId === 'order-isbn' || document.activeElement === $('order-isbn'))) $('order-isbn').value = ui.orderVal;
+  const liveReady = $('isbn-input');
+  const liveOrder = $('order-isbn');
+  const scanFocused = document.activeElement === liveReady || document.activeElement === liveOrder;
   if (ui.activeId === 'park-note') $('park-note').value = ui.parkNote;
   if (ui.holdOpen && $('hold-box')) {
     $('hold-box').classList.remove('hidden');
@@ -1360,7 +1422,12 @@ function restoreUi(ui) {
     }
     return;
   }
+  if (scanFocused) return;
   const el = ui.activeId && $(ui.activeId);
+  if (el && (el.id === 'isbn-input' || el.id === 'order-isbn')) {
+    if (typeof el.focus === 'function' && !el.disabled && document.activeElement !== el) focusNoScroll(el);
+    return;
+  }
   if (el && typeof el.focus === 'function' && !el.disabled) {
     try { focusNoScroll(el); if (el.setSelectionRange && el.value) el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
   } else if (ui.holdOpen && $('hold-bin-input') && ui.activeId === 'hold-bin-input') {
@@ -1494,6 +1561,8 @@ function render(flashId) {
   $('decide').classList.toggle('hidden', picking());
   if (picking()) $('btn-park-confirm').disabled = missSel.size === 0;
   if (holding()) updateHoldPanel();
+  syncScanInputsEnabled();
+  if (ready) clearScanQueues();
   const lb = $('lock-banner');
   if (ready) {
     if (!lb.classList.contains('alert')) lb.textContent = LOCK_LABEL;
@@ -1518,6 +1587,7 @@ function syncScreenFromState(ui) {
       closeHoldBox(false);
       warn('');
       $('lock-banner').classList.remove('alert');
+      clearScanQueues();
       show('order');
     }
     render();
@@ -1530,6 +1600,7 @@ function syncScreenFromState(ui) {
     $('park-box').classList.add('hidden');
     $('park-note').value = '';
     closeHoldBox(false);
+    clearScanQueues();
     show('ready');
     $('ready-msg').textContent = 'This phone no longer has an open order. Live list refreshed.';
   }
@@ -1593,7 +1664,7 @@ async function handleConflict(err, where) {
   syncScreenFromState(captureUi());
 }
 async function refreshState(silent) {
-  if (busy) return;
+  if (busy || drainingScans) return;
   const ui = captureUi();
   try {
     const d = silent ? await apiPost({ action: 'state', station_id: STATION }) : await apiGet();
@@ -1601,7 +1672,7 @@ async function refreshState(silent) {
     setSync('live');
     if (!silent) {
       $('ready-sub').textContent = 'Scan any one book. FINDER opens a waiting matching order.';
-      $('isbn-input').disabled = false;
+      syncScanInputsEnabled();
     }
     syncScreenFromState(ui);
   } catch (e) {
@@ -1625,11 +1696,15 @@ function scannedLineFor(order, isbn) {
 }
 function openMatchedReadyOrder(d, isbn) {
   resetReadyOrderScreen();
+  clearScanInputs();
+  clearScanQueues();
   const scanned = scannedLineFor(d.order || d.active_order, isbn);
   show('order');
   render(scanned ? scanned.id : null);
 }
 async function claimReadyScan(isbn) {
+  if ($('isbn-input')) $('isbn-input').value = '';
+  syncScanClearButtons();
   setBusy(true);
   try {
     const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
@@ -1659,6 +1734,8 @@ async function resumeAndScanParked(orderNumber, isbn) {
     $('ready-msg').textContent = 'Park, ship, or release the open order before resuming another.';
     return;
   }
+  if ($('isbn-input')) $('isbn-input').value = '';
+  syncScanClearButtons();
   setBusy(true);
   try {
     const d = await apiPost({ action: 'resume_and_scan', station_id: STATION, order_number: orderNumber, isbn });
@@ -1688,27 +1765,59 @@ async function resumeAndScanParked(orderNumber, isbn) {
   }
   if (currentOrder()) maybeAutoPrintCompleted(currentOrder(), false);
 }
-async function onReadyScan() {
-  if (busy || !state || currentOrder() || parkedChoiceModalOpen()) return;
-  const isbn = norm($('isbn-input').value);
-  $('ready-msg').textContent = '';
-  $('ready-msg').classList.remove('ok');
-  if (isbn.length < 10) { $('ready-msg').textContent = 'Not a valid ISBN'; return; }
+async function processReadyScan(isbn) {
+  if (!isbn || !state || currentOrder() || parkedChoiceModalOpen()) return;
   if (ordersNeeding('parked', isbn).length) {
-    $('isbn-input').value = '';
+    scanQueue = [];
     openParkedChoiceModal(isbn);
     return;
   }
   await claimReadyScan(isbn);
 }
-async function onOrderScan() {
+async function drainScanQueues() {
+  if (busy || drainingScans) return;
+  drainingScans = true;
+  try {
+    while (orderScanQueue.length) {
+      if (!orderScanEnabled()) { orderScanQueue = []; break; }
+      const isbn = orderScanQueue.shift();
+      await processOrderScan(isbn);
+    }
+    while (scanQueue.length) {
+      if (!state || currentOrder() || parkedChoiceModalOpen() || overlayModalOpen()) { scanQueue = []; break; }
+      if (!$('screen-ready') || $('screen-ready').classList.contains('hidden')) { scanQueue = []; break; }
+      const isbn = scanQueue.shift();
+      await processReadyScan(isbn);
+    }
+  } finally {
+    drainingScans = false;
+  }
+}
+async function onReadyScan() {
+  const input = $('isbn-input');
+  const raw = input ? input.value : '';
+  if (input) input.value = '';
+  syncScanClearButtons();
+  if (!state || currentOrder() || parkedChoiceModalOpen()) return;
+  const isbn = norm(raw);
+  $('ready-msg').textContent = '';
+  $('ready-msg').classList.remove('ok');
+  if (!isbn) return;
+  if (isbn.length < 10) { $('ready-msg').textContent = 'Not a valid ISBN'; return; }
+  if (busy || drainingScans) {
+    if (!overlayModalOpen()) scanQueue.push(isbn);
+    return;
+  }
+  await processReadyScan(isbn);
+}
+async function processOrderScan(isbn) {
   const order = currentOrder();
-  if (busy || !order || labelReady()) return;
-  const isbn = norm($('order-isbn').value);
-  $('order-isbn').value = '';
-  if (isbn.length < 10) { warn('Not a valid ISBN'); return; }
+  if (!order || scanInputsLocked()) return;
+  const orderNumber = order.order_number;
   const wasComplete = allComplete(order);
   let matched = false;
+  if ($('order-isbn')) $('order-isbn').value = '';
+  syncScanClearButtons();
   setBusy(true);
   try {
     const d = await apiPost({ action: 'scan', station_id: STATION, isbn });
@@ -1735,9 +1844,27 @@ async function onOrderScan() {
     else warn(e.message || 'Scan failed');
   } finally {
     setBusy(false);
+    const still = currentOrder();
+    if (!still || still.order_number !== orderNumber || scanInputsLocked()) orderScanQueue = [];
     if (!overlayModalOpen() && currentOrder() && !labelReady() && !holding()) focusNoScroll($('order-isbn'));
   }
   if (matched) maybeAutoPrintCompleted(currentOrder(), wasComplete);
+}
+async function onOrderScan() {
+  const input = $('order-isbn');
+  const raw = input ? input.value : '';
+  if (input) input.value = '';
+  syncScanClearButtons();
+  const order = currentOrder();
+  if (!order || scanInputsLocked()) return;
+  const isbn = norm(raw);
+  if (!isbn) return;
+  if (isbn.length < 10) { warn('Not a valid ISBN'); return; }
+  if (busy || drainingScans) {
+    orderScanQueue.push(isbn);
+    return;
+  }
+  await processOrderScan(isbn);
 }
 async function runOrderAction(action, extra, after) {
   const order = currentOrder();
@@ -1755,6 +1882,8 @@ async function runOrderAction(action, extra, after) {
       $('park-note').value = '';
       closeHoldBox(false);
       $('lock-banner').classList.remove('alert');
+      clearScanInputs();
+      clearScanQueues();
       renderCounts();
       show('ready');
     }
@@ -1770,12 +1899,16 @@ async function onAllPicked() {
   await runOrderAction('complete_all', null, () => {
     warn('');
     $('lock-banner').classList.remove('alert');
+    clearScanInputs();
+    clearScanQueues();
     render();
     setTimeout(() => maybeAutoPrintCompleted(currentOrder(), false), 0);
   });
 }
 function shipOrder() {
   if (!labelReady()) { $('order-msg').textContent = 'Tap "All books picked – show label barcode" first.'; return; }
+  clearScanInputs();
+  clearScanQueues();
   runOrderAction('shipped');
 }
 function updateHoldPanel() {
@@ -1850,16 +1983,22 @@ function holdOrder() { openHoldBox(); }
 function confirmHold() {
   if (busy || !currentOrder() || !holding()) return;
   const bin = String($('hold-bin-input').value || '').trim().slice(0, 64);
+  clearScanInputs();
+  clearScanQueues();
   runOrderAction('park', { park_bin: bin || null }, null);
 }
 function releaseOrder() {
   if (!confirm('Release this order back to Waiting? Scanned books on this order will be cleared.')) return;
+  clearScanInputs();
+  clearScanQueues();
   runOrderAction('release');
 }
 function markMissing(unspecified) {
   const order = currentOrder();
   if (!order) return;
   if (!unspecified && missSel.size === 0) return;
+  clearScanInputs();
+  clearScanQueues();
   const picked = itemsOf(order).filter((l) => missSel.has(String(l.id))).map((l) => l.title);
   const noteBits = [];
   if (unspecified) noteBits.push('Book not specified.');
@@ -1888,6 +2027,8 @@ async function resumeOrder(orderNumber) {
     warn('');
     $('lock-banner').classList.remove('alert');
     closeSheet();
+    clearScanInputs();
+    clearScanQueues();
     show('order');
     render();
   } catch (e) {
@@ -2504,6 +2645,7 @@ function closeParkedChoiceModal(restoreFocus) {
   if (!modal || modal.classList.contains('hidden')) return;
   modal.classList.add('hidden');
   parkedChoiceIsbn = '';
+  clearScanInputs();
   if (restoreFocus === false) return;
   const el = $('isbn-input');
   if (el && typeof el.focus === 'function' && !el.disabled) focusNoScroll(el);
@@ -3018,9 +3160,31 @@ function startPoll() {
   clearInterval(pollTimer);
   pollTimer = setInterval(() => { refreshState(true); }, POLL_MS);
 }
+function routeScanKey(e, input, submit) {
+  if (!input || input.disabled) return false;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    e.stopPropagation();
+    submit();
+    return true;
+  }
+  if (/^[0-9Xx]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    e.stopPropagation();
+    input.value += e.key;
+    syncScanClearButtons();
+    focusNoScroll(input);
+    return true;
+  }
+  return false;
+}
 function bind() {
   $('isbn-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onReadyScan(); } });
   $('order-isbn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onOrderScan(); } });
+  $('isbn-input').addEventListener('input', syncScanClearButtons);
+  $('order-isbn').addEventListener('input', syncScanClearButtons);
+  $('btn-clear-isbn').onclick = () => { $('isbn-input').value = ''; syncScanClearButtons(); if (!$('isbn-input').disabled) focusNoScroll($('isbn-input')); };
+  $('btn-clear-order-isbn').onclick = () => { $('order-isbn').value = ''; syncScanClearButtons(); if (!$('order-isbn').disabled) focusNoScroll($('order-isbn')); };
   $('btn-all-picked').onclick = () => onAllPicked();
   $('btn-print-slip').onclick = () => {
     const order = currentOrder();
@@ -3185,11 +3349,28 @@ function bind() {
       if (!$('name-overlay').classList.contains('hidden')) { $('name-overlay').classList.add('hidden'); return; }
       if (holding()) { closeHoldBox(true); render(); return; }
       if (!$('overlay').classList.contains('hidden')) { closeSheet(); return; }
+      clearScanInputs();
+      const scanEl = scanInputForFocus();
+      if (scanEl && !scanEl.disabled) focusNoScroll(scanEl);
+      return;
     }
     if (coverLightboxOpen() || overlayModalOpen()) return;
-    const order = currentOrder();
-    if (!order || $('screen-order').classList.contains('hidden')) return;
     const tid = e.target && e.target.id;
+    const order = currentOrder();
+    const orderScreen = order && $('screen-order') && !$('screen-order').classList.contains('hidden');
+    if (orderScreen && orderScanEnabled()) {
+      if (tid === 'order-isbn') return;
+      if (tid === 'park-note' || tid === 'hold-bin-input' || tid === 'reprint-search' || otherFieldHasFocus()) return;
+      routeScanKey(e, $('order-isbn'), onOrderScan);
+      return;
+    }
+    if (!orderScreen && $('screen-ready') && !$('screen-ready').classList.contains('hidden') && state && !currentOrder()) {
+      if (tid === 'isbn-input') return;
+      if (otherFieldHasFocus()) return;
+      routeScanKey(e, $('isbn-input'), onReadyScan);
+      return;
+    }
+    if (!order || $('screen-order').classList.contains('hidden')) return;
     if (tid === 'park-note' || tid === 'hold-bin-input' || tid === 'reprint-search') return;
     if (tid === 'order-isbn' && !labelReady() && !picking() && !holding()) return;
     if (e.key === 'Enter' || e.key === ' ' || (e.key && e.key.length === 1)) {
