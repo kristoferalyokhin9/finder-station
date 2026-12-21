@@ -260,6 +260,21 @@
     .qitem-pill.need { background: #1e3a5c; }
     .qitems-empty { font-size: 13px; font-weight: 700; color: #5a6575; padding: 4px; }
     .empty { color: #5a6575; padding: 16px 0; }
+    .parked-report-bar {
+      flex: none; max-width: 100%; display: flex; flex-direction: column; gap: 6px;
+      margin: 0 8px 8px; padding: 8px; border: 2px solid #1e3a5c; border-radius: 10px;
+      background: #fff8ea; border-top: 3px solid #f5c400;
+    }
+    .parked-report-bar.is-empty { background: #f4f6f8; border-top-color: #c9ced6; }
+    .parked-report-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+    .parked-report-bar .btn {
+      flex: 1 1 160px; min-width: 0; min-height: 40px; padding: 8px 10px;
+      font-size: 13px; font-weight: 900; line-height: 1.2;
+    }
+    .parked-report-bar #btn-print-pick-list { flex: 0 0 auto; white-space: nowrap; }
+    .parked-report-bar .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .parked-report-summary { font-size: 13px; font-weight: 800; color: #1e3a5c; line-height: 1.3; }
+    .parked-report-summary.is-empty { color: #5a6575; }
     .busy-chip { display: none; align-items: center; gap: 8px; justify-content: center; font-size: 13px; font-weight: 800; color: #1e3a5c; margin: 8px 0; }
     body.is-busy .busy-chip { display: flex; }
     .spin { width: 16px; height: 16px; border: 2.5px solid #c9ced6; border-top-color: #1e3a5c; border-radius: 50%; animation: spin .6s linear infinite; }
@@ -568,11 +583,16 @@
       body.order-open.hold-open #complete-area:not(.hidden) { display: block !important; }
       body.order-open.hold-open .warn.show { display: block !important; }
       body.order-open.hold-open .action-dock { flex: none; overflow: visible; }
+      .parked-report-bar { margin: 0 8px 6px; padding: 6px 8px; gap: 4px; }
+      .parked-report-bar .btn { min-height: 32px; font-size: 12px; padding: 5px 8px; }
+      .parked-report-summary { font-size: 12px; }
     }
     @media (max-width: 959px) {
       html, body { height: auto; overflow: visible; }
       body { min-height: 100dvh; }
       .pane-right { display: none !important; }
+      .parked-report-bar { margin: 0 0 10px; }
+      .parked-report-bar .btn { min-height: 44px; font-size: 14px; }
     }
     @media print {
       @page { size: 4in 6in; margin: 0.18in; }
@@ -778,6 +798,13 @@
   <aside class="pane-right" id="queue-pane" aria-label="Live order queue">
     <div class="queue-title" id="queue-title">Waiting</div>
     <div class="status-msg" id="queue-error" role="status"></div>
+    <div class="parked-report-bar hidden" id="parked-report-bar" role="region" aria-label="Missing books report">
+      <div class="parked-report-actions">
+        <button type="button" class="btn primary" id="btn-download-missing-books" disabled>Download Missing Books Report</button>
+        <button type="button" class="btn" id="btn-print-pick-list" disabled>Print Pick List</button>
+      </div>
+      <div class="parked-report-summary is-empty" id="parked-report-summary" aria-live="polite">No missing books on parked orders</div>
+    </div>
     <div class="queue-scroll" id="queue-body"></div>
   </aside>
   </div>
@@ -2304,8 +2331,254 @@ async function saveParkBin(orderNumber) {
     setBusy(false);
   }
 }
+function lineNeeded(l) {
+  if (!l) return 0;
+  const raw = l.qty != null ? l.qty : l.needed;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+function lineScanned(l) {
+  if (!l) return 0;
+  const raw = l.scanned_qty != null ? l.scanned_qty : l.scanned;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+function lineSku(l) {
+  const sku = String(l && l.sku != null ? l.sku : '').trim();
+  if (sku) return sku;
+  return String(l && l.isbn != null ? l.isbn : '').trim();
+}
+function lineBin(l) {
+  return String(l && l.bin != null ? l.bin : '').trim();
+}
+function naturalCmp(a, b) {
+  return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+}
+function binSortsLast(bin) {
+  const s = String(bin || '').trim();
+  if (!s || s === '—' || s === '-' || s === '–') return true;
+  return /^(unknown|n\/a|na|none)$/i.test(s);
+}
+function preferTitle(current, next) {
+  const t = String(next || '').trim();
+  if (!t) return current || '';
+  if (!current) return t;
+  if (t.length !== current.length) return t.length > current.length ? t : current;
+  return naturalCmp(t, current) < 0 ? t : current;
+}
+/* Parked pick list is client-side and operational only: SKU, title, bin, qty, order number, ship bin. */
+function parkedMissingRows() {
+  if (!state || !Array.isArray(state.orders)) return [];
+  const groups = new Map();
+  state.orders.forEach((order) => {
+    if (!order || order.status !== 'parked') return;
+    const orderNumber = String(order.order_number || '').trim();
+    const parkBin = parkBinOf(order);
+    itemsOf(order).forEach((line) => {
+      const needed = lineNeeded(line);
+      const scanned = lineScanned(line);
+      if (!(needed > scanned)) return;
+      const missing = needed - scanned;
+      const sku = lineSku(line);
+      const bin = lineBin(line);
+      const key = sku + '\0' + bin;
+      let group = groups.get(key);
+      if (!group) {
+        group = { sku: sku, bin: bin, title: '', qty: 0, orders: new Map() };
+        groups.set(key, group);
+      }
+      group.title = preferTitle(group.title, line && line.title);
+      group.qty += missing;
+      let entry = group.orders.get(orderNumber);
+      if (!entry) {
+        entry = { orderNumber: orderNumber, parkBin: parkBin, qty: 0 };
+        group.orders.set(orderNumber, entry);
+      }
+      entry.qty += missing;
+    });
+  });
+  const rows = [];
+  groups.forEach((group) => {
+    const orders = Array.from(group.orders.values());
+    orders.sort((a, b) => naturalCmp(a.orderNumber, b.orderNumber) || naturalCmp(a.parkBin, b.parkBin));
+    rows.push({ sku: group.sku, bin: group.bin, title: group.title, qty: group.qty, orders: orders });
+  });
+  rows.sort((a, b) => {
+    const aLast = binSortsLast(a.bin);
+    const bLast = binSortsLast(b.bin);
+    if (aLast !== bLast) return aLast ? 1 : -1;
+    return naturalCmp(a.bin, b.bin) || naturalCmp(a.sku, b.sku);
+  });
+  return rows;
+}
+function parkedMissingSummary(rows) {
+  const list = rows || parkedMissingRows();
+  let books = 0;
+  const skus = new Set();
+  list.forEach((row) => { books += row.qty; skus.add(row.sku); });
+  const skuCount = skus.size;
+  const text = books > 0
+    ? (books + ' missing book' + (books === 1 ? '' : 's') + ' · ' + skuCount + ' SKU' + (skuCount === 1 ? '' : 's'))
+    : 'No missing books on parked orders';
+  return { rows: list, books: books, skuCount: skuCount, text: text };
+}
+function formatParkedOrderRef(entry) {
+  const who = entry.orderNumber || 'Order';
+  const bin = entry.parkBin ? (' (Bin ' + entry.parkBin + ')') : '';
+  return who + bin + ' x' + entry.qty;
+}
+function formatParkedOrdersCell(orders) {
+  return (orders || []).map(formatParkedOrderRef).join('; ');
+}
+function formatShipBinsCell(orders) {
+  const bins = [];
+  const seen = new Set();
+  (orders || []).forEach((entry) => {
+    const bin = String(entry.parkBin || '').trim();
+    if (!bin || seen.has(bin)) return;
+    seen.add(bin);
+    bins.push(bin);
+  });
+  bins.sort(naturalCmp);
+  return bins.join(', ');
+}
+function csvField(value) {
+  let s = String(value ?? '');
+  if (/^[=+\-@]/.test(s)) s = '\t' + s;
+  if (/[",\r\n\t]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function csvSkuField(sku) {
+  const s = String(sku ?? '');
+  if (/^\d+$/.test(s)) return '"=""' + s.replace(/"/g, '""') + '"""';
+  return csvField(s);
+}
+function parkedMissingCsv(rows) {
+  const header = ['Bin Location', 'SKU', 'Title', 'Qty Missing', 'Parked Orders', 'Ship Bins'];
+  const lines = [header.map(csvField).join(',')];
+  (rows || []).forEach((row) => {
+    lines.push([
+      csvField(row.bin),
+      csvSkuField(row.sku),
+      csvField(row.title),
+      csvField(row.qty),
+      csvField(formatParkedOrdersCell(row.orders)),
+      csvField(formatShipBinsCell(row.orders))
+    ].join(','));
+  });
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+function parkedReportFilename(date) {
+  const d = date || new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return 'finder-parked-missing-books-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.csv';
+}
+function downloadParkedMissingReport() {
+  const summary = parkedMissingSummary();
+  if (!summary.books) return;
+  const csv = parkedMissingCsv(summary.rows);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = parkedReportFilename(new Date());
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+}
+function parkedPickListDocument(summary) {
+  const when = new Date();
+  const stamp = when.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const body = summary.rows.map((row) => {
+    const binLabel = row.bin ? row.bin : '—';
+    const ships = formatShipBinsCell(row.orders);
+    return '<tr><td class="bin">' + esc(binLabel) + '</td><td class="sku">' + esc(row.sku) + '</td><td>' + esc(row.title || '') + '</td><td class="qty">' + esc(row.qty) + '</td><td>' + esc(formatParkedOrdersCell(row.orders)) + '</td><td>' + esc(ships || '—') + '</td></tr>';
+  }).join('');
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>FINDER Missing Books Pick List</title><style>' +
+    'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;}' +
+    'h1{font-size:22px;margin:0 0 4px;}' +
+    '.meta{font-size:13px;margin:0 0 4px;font-weight:700;}' +
+    '.note{font-size:12px;margin:0 0 14px;color:#333;}' +
+    'table{width:100%;border-collapse:collapse;}' +
+    'th,td{border:1px solid #222;padding:6px 8px;vertical-align:top;text-align:left;font-size:13px;}' +
+    'th{background:#1e3a5c;color:#fff;font-size:12px;}' +
+    'td.qty,th.qty{text-align:center;font-weight:800;font-size:18px;width:72px;}' +
+    'td.bin{font-weight:800;white-space:nowrap;}' +
+    'td.sku{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;}' +
+    '.toolbar{margin:0 0 14px;display:flex;gap:8px;}' +
+    'button{font-weight:800;font-size:14px;padding:8px 14px;border-radius:8px;border:2px solid #1e3a5c;background:#1e3a5c;color:#fff;cursor:pointer;}' +
+    'button.secondary{background:#fff;color:#1e3a5c;}' +
+    '@media print{.toolbar{display:none;}body{margin:0.4in;}th{background:#eee !important;color:#000 !important;}}' +
+    '</style></head><body>' +
+    '<div class="toolbar"><button type="button" onclick="window.print()">Print</button><button type="button" class="secondary" onclick="window.close()">Close</button></div>' +
+    '<h1>Missing Books Pick List</h1>' +
+    '<p class="meta">Parked orders only · ' + esc(stamp) + ' · ' + esc(summary.text) + '</p>' +
+    '<p class="note">Sorted by bin location so you can walk the aisles in order. Blank locations are last.</p>' +
+    '<table><thead><tr><th>Bin Location</th><th>SKU</th><th>Title</th><th class="qty">Qty Missing</th><th>Parked Orders</th><th>Ship Bins</th></tr></thead><tbody>' +
+    body + '</tbody></table></body></html>';
+}
+function printParkedPickList() {
+  const summary = parkedMissingSummary();
+  if (!summary.books) return;
+  const w = window.open('', 'finderParkedPickList');
+  if (!w) {
+    setQueueError('Pop-up blocked. Allow pop-ups to print the pick list.');
+    return;
+  }
+  setQueueError('');
+  w.document.open();
+  w.document.write(parkedPickListDocument(summary));
+  w.document.close();
+  const kick = () => { try { w.focus(); w.print(); } catch (e) {} };
+  if (w.document.readyState === 'complete') setTimeout(kick, 200);
+  else w.addEventListener('load', () => setTimeout(kick, 200));
+}
+function placeParkedReportBar() {
+  const bar = $('parked-report-bar');
+  if (!bar) return;
+  const show = queueTab() === 'parked';
+  let parent = null;
+  let before = null;
+  if (show && !isDesktopSplit()) {
+    parent = $('sheet');
+    before = $('sheet-body');
+  } else if (isDesktopSplit()) {
+    parent = $('queue-pane');
+    before = $('queue-body');
+  }
+  if (parent && before && (bar.parentElement !== parent || bar.nextElementSibling !== before)) parent.insertBefore(bar, before);
+}
+function syncParkedReportBar() {
+  const bar = $('parked-report-bar');
+  if (!bar) return;
+  const summary = parkedMissingSummary();
+  const show = queueTab() === 'parked';
+  placeParkedReportBar();
+  bar.classList.toggle('hidden', !show);
+  bar.classList.toggle('is-empty', summary.books === 0);
+  const el = $('parked-report-summary');
+  if (el) {
+    if (el.textContent !== summary.text) el.textContent = summary.text;
+    el.classList.toggle('is-empty', summary.books === 0);
+  }
+  const off = summary.books === 0;
+  const dl = $('btn-download-missing-books');
+  const pr = $('btn-print-pick-list');
+  if (dl) {
+    if (dl.disabled !== off) dl.disabled = off;
+    const title = off ? 'No missing books on parked orders' : ('Download CSV · ' + summary.text);
+    if (dl.title !== title) dl.title = title;
+  }
+  if (pr) {
+    if (pr.disabled !== off) pr.disabled = off;
+    const title = off ? 'No missing books on parked orders' : ('Print pick list · ' + summary.text);
+    if (pr.title !== title) pr.title = title;
+  }
+}
 function fillQueue(status) {
-  if (!state) return;
+  if (!state) { syncParkedReportBar(); return; }
   const list = state.orders.filter((o) => o.status === status).sort(byAge);
   const books = list.reduce((s, o) => s + bookCount(o), 0);
   const title = (STATUS_LABEL[status] || status) + ' · ' + list.length + ' orders · ' + books + ' books';
@@ -2324,6 +2597,7 @@ function fillQueue(status) {
     $('sheet-body').innerHTML = html;
     bindQueueCoverErrors($('sheet-body'));
   }
+  syncParkedReportBar();
 }
 function positionSheet() {
   const banner = $('test-banner');
@@ -2345,6 +2619,7 @@ function closeSheet() {
   const tab = queueTab();
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', !!(tab && btn.dataset.tab === tab)));
   if (!overlayModalOpen() && state && !currentOrder() && !$('screen-ready').classList.contains('hidden')) setTimeout(() => $('isbn-input').focus(), 50);
+  syncParkedReportBar();
 }
 function openTab(status) {
   if (isDesktopSplit()) {
@@ -2375,6 +2650,7 @@ function openSamples() {
   sheetMode = 'samples';
   fillSamples();
   openSheet();
+  syncParkedReportBar();
 }
 function scanCode(raw) {
   if (!state) return;
@@ -3356,6 +3632,8 @@ function bind() {
     else resumeOrder(orderNumber);
   };
   $('btn-end-session').onclick = () => endSession();
+  $('btn-download-missing-books').onclick = () => downloadParkedMissingReport();
+  $('btn-print-pick-list').onclick = () => printParkedPickList();
   $('btn-reset').onclick = () => openReset();
   $('btn-reset-cancel').onclick = () => closeReset();
   $('btn-reset-confirm').onclick = () => confirmReset();
@@ -3472,6 +3750,7 @@ function bind() {
       return;
     }
     if (coverLightboxOpen() || overlayModalOpen()) return;
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('#parked-report-bar')) return;
     const tid = e.target && e.target.id;
     const order = currentOrder();
     const orderScreen = order && $('screen-order') && !$('screen-order').classList.contains('hidden');
