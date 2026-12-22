@@ -15,6 +15,7 @@
     body { min-height: 100dvh; }
     .test-banner { position: sticky; top: 0; z-index: 50; background: #f5c400; color: #1a1200; border-bottom: 4px solid #8a1f11; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .test-banner-text { font-weight: 900; font-size: clamp(13px, 2.6vw, 18px); letter-spacing: .01em; line-height: 1.25; }
+    .test-banner-text .batch-ids { white-space: nowrap; }
     .test-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .test-banner-actions button { border: 0; border-radius: 8px; font-weight: 900; font-size: 14px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
     #btn-samples { background: #1e3a5c; color: #fff; }
@@ -445,7 +446,7 @@
         min-height: 0;
       }
       .top-chrome {
-        display: flex; align-items: center; gap: 8px; flex: none;
+        display: flex; align-items: center; gap: 6px 8px; flex: none; flex-wrap: wrap;
         width: min(1680px, 100%); margin: 0 auto; padding: 6px 14px 4px;
         background: #1e3a5c; color: #fff;
       }
@@ -454,20 +455,20 @@
       }
       .test-banner-text {
         display: block; order: 0; color: #f5c400; font-size: 12px; font-weight: 900;
-        line-height: 1.2; white-space: nowrap; flex: none;
+        line-height: 1.2; white-space: nowrap; flex: 1 1 auto; min-width: 0;
       }
-      .test-banner-actions { order: 2; gap: 6px; flex-wrap: nowrap; }
+      .test-banner-actions { order: 1; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
       .test-banner-actions button {
         min-height: 32px; padding: 5px 8px; font-size: 12px; border-radius: 6px;
       }
       .hdr {
-        order: 1; flex: 1; min-width: 0; min-height: 0; background: transparent;
+        order: 2; flex: 1 1 100%; min-width: 0; min-height: 0; background: transparent;
         padding: 0; flex-wrap: nowrap; gap: 8px;
       }
       .hdr .brand { display: none; }
       .hdr-stats {
         display: block; font-size: 12px; font-weight: 800; color: #d7e3f2;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto;
       }
       .hdr-right { flex-wrap: nowrap; }
       .station-pill { min-height: 28px; padding: 3px 8px; font-size: 12px; }
@@ -1692,7 +1693,7 @@ function renderBatchBanner() {
   const el = $('batch-banner');
   if (!el) return;
   const n = batchOrderCount();
-  el.textContent = (n ? (n + ' ') : '') + 'MULTI-ORDERS PACK STATION · ' + BATCH_IDS;
+  el.innerHTML = (n ? (esc(String(n)) + ' ') : '') + 'MULTI-ORDERS PACK STATION · <span class="batch-ids">' + esc(BATCH_IDS) + '</span>';
 }
 function renderCounts() {
   if (!state) return;
