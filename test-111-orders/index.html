@@ -8,13 +8,14 @@
   <meta name="theme-color" content="#f5c400">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f5c400'/%3E%3C/svg%3E">
-  <title>FINDER · 111 multi orders · live sync</title>
+  <title>FINDER · Multi-Order Pack Station</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; background: #eef0f3; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2530; }
     body { min-height: 100dvh; }
     .test-banner { position: sticky; top: 0; z-index: 50; background: #f5c400; color: #1a1200; border-bottom: 4px solid #8a1f11; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .test-banner-text { font-weight: 900; font-size: clamp(13px, 2.6vw, 18px); letter-spacing: .01em; line-height: 1.25; }
+    .test-banner-text .batch-ids { white-space: nowrap; }
     .test-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .test-banner-actions button { border: 0; border-radius: 8px; font-weight: 900; font-size: 14px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
     #btn-samples { background: #1e3a5c; color: #fff; }
@@ -445,27 +446,29 @@
         min-height: 0;
       }
       .top-chrome {
-        display: flex; align-items: center; gap: 8px; flex: none;
+        display: flex; align-items: center; gap: 6px 8px; flex: none; flex-wrap: wrap;
         width: min(1680px, 100%); margin: 0 auto; padding: 6px 14px 4px;
         background: #1e3a5c; color: #fff;
       }
       .test-banner {
-        position: static; background: transparent; color: #fff; border: 0;
-        padding: 0; flex: none; order: 2;
+        display: contents;
       }
-      .test-banner-text { display: none; }
-      .test-banner-actions { gap: 6px; flex-wrap: nowrap; }
+      .test-banner-text {
+        display: block; order: 0; color: #f5c400; font-size: 12px; font-weight: 900;
+        line-height: 1.2; white-space: nowrap; flex: 1 1 auto; min-width: 0;
+      }
+      .test-banner-actions { order: 1; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
       .test-banner-actions button {
         min-height: 32px; padding: 5px 8px; font-size: 12px; border-radius: 6px;
       }
       .hdr {
-        order: 1; flex: 1; min-width: 0; min-height: 0; background: transparent;
+        order: 2; flex: 1 1 100%; min-width: 0; min-height: 0; background: transparent;
         padding: 0; flex-wrap: nowrap; gap: 8px;
       }
-      .hdr .brand { font-size: 14px; white-space: nowrap; }
+      .hdr .brand { display: none; }
       .hdr-stats {
         display: block; font-size: 12px; font-weight: 800; color: #d7e3f2;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto;
       }
       .hdr-right { flex-wrap: nowrap; }
       .station-pill { min-height: 28px; padding: 3px 8px; font-size: 12px; }
@@ -646,7 +649,7 @@
 <body>
 <div class="top-chrome">
 <div class="test-banner" id="test-banner">
-  <div class="test-banner-text">111 MULTI-ORDERS PACK STATION · WMS-PICK029271 · LIVE MULTI-PHONE SYNC (Isolated from Main FINDER)</div>
+  <div class="test-banner-text" id="batch-banner">MULTI-ORDERS PACK STATION · S-ORD122474 + S-ORD122485</div>
   <div class="test-banner-actions">
     <button type="button" id="btn-autoprint" aria-pressed="true">Auto-Print: ON</button>
     <button type="button" id="btn-reprint-last" disabled>Reprint Last</button>
@@ -660,12 +663,12 @@
       Stats
     </button>
     <button type="button" id="btn-samples">Sample ISBNs to test</button>
-    <button type="button" id="btn-reset">Reset All 111 Orders</button>
+    <button type="button" id="btn-reset">Reset All Orders</button>
   </div>
 </div>
   <div class="hdr">
     <div class="brand">FINDER FOR BKS4LESS · MULTI ORDERS · LIVE</div>
-    <div class="hdr-stats" id="hdr-stats">… / 111 orders finished · … / 340 books scanned</div>
+    <div class="hdr-stats" id="hdr-stats">… / … orders finished · … / … books scanned</div>
     <div class="hdr-right">
       <button type="button" class="station-pill" id="station-pill" title="Tap to rename this phone">
         <span class="sync-dot" id="sync-dot"></span>
@@ -684,7 +687,7 @@
     <button type="button" class="tab" data-tab="shipped">Shipped <span class="n" id="tab-shipped">…</span></button>
     <button type="button" class="tab" data-tab="missing">Missing <span class="n" id="tab-missing">…</span></button>
   </div>
-  <div class="stats" id="sandbox-stats" role="status">… / 111 orders finished · … / 340 books scanned</div>
+  <div class="stats" id="sandbox-stats" role="status">… / … orders finished · … / … books scanned</div>
   <div class="split">
   <div class="body pane-left" id="pane-left">
     <div class="card ready" id="screen-ready">
@@ -790,7 +793,7 @@
     </div>
     <div class="card err hidden" id="screen-fatal">
       <div class="badge bad">LIVE SYNC</div>
-      <div class="err-title">Could not load the 111 orders</div>
+      <div class="err-title">Could not load the orders in this batch</div>
       <div class="err-body" id="fatal-body"></div>
       <div class="actions"><button type="button" class="btn primary" id="btn-retry">Retry</button></div>
     </div>
@@ -821,12 +824,12 @@
 </div>
 <div class="overlay hidden" id="reset-overlay">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-title">
-    <h2 id="reset-title">Reset All 111 Orders</h2>
-    <p>This puts every live order back to waiting for every phone. Type <b>RESET</b> to confirm. Production FINDER is not changed.</p>
+    <h2 id="reset-title">Reset All Orders</h2>
+    <p>This puts all orders in this batch back to waiting for every phone. Type <b>RESET</b> to confirm. Production FINDER is not changed.</p>
     <input id="reset-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type RESET">
     <div class="actions">
       <button type="button" class="btn" id="btn-reset-cancel">Cancel</button>
-      <button type="button" class="btn danger" id="btn-reset-confirm" disabled>Reset all 111</button>
+      <button type="button" class="btn danger" id="btn-reset-confirm" disabled>Reset this batch</button>
     </div>
     <div class="status-msg" id="reset-msg"></div>
   </div>
@@ -930,6 +933,7 @@ const LOCK_OPEN = 'Order is open on this station. Finish it with GREEN (shipped)
 const LOCK_LABEL = 'Scan the label barcode with ShipWise, then tap GREEN or RED. Next order unlocks after you choose.';
 const LOCKED_MSG = 'LOCKED – scan ignored. Tap GREEN (shipped) or RED (missing) for this order first.';
 const STATUS_LABEL = { waiting: 'Waiting', in_progress: 'In Progress on Phones', parked: 'Parked', shipped: 'Shipped', missing: 'Missing' };
+const BATCH_IDS = 'S-ORD122474 + S-ORD122485';
 
 const SKU_IMAGES = {
   "429-764-003-065": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/NC1.png?v=1776278336",
@@ -1069,7 +1073,130 @@ const SKU_IMAGES = {
   "9798898313036": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/11_37f55f97-0a35-463b-b133-964a12af76d9.jpg?v=1766501497",
   "9798898314002": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPTImageMar27_2026_03_28_28AM.png?v=1774557569",
   "9798898314019": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPTImageMar27_2026_03_31_13AM.png?v=1774557747",
-  "9798898314040": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPTImageMar27_2026_03_35_07AM.png?v=1774557993"
+  "9798898314040": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPTImageMar27_2026_03_35_07AM.png?v=1774557993",
+  "547-370-813": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/SV1.png?v=1775734483",
+  "9780744038064": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24823563482452.jpg?v=1790624256",
+  "9780744038071": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24823633482452.jpg?v=1790624242",
+  "9780756686062": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ec9eb34be3f740018d82ed3d5b8ab8cb_tplv-fhlh96nyum-origin-jpeg.jpg?v=1769536663",
+  "9780762472154": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12563933482459.jpg?v=1774866538",
+  "9780762478576": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12628153482459.jpg?v=1774863772",
+  "9780785154419": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/14700263482467.jpg?v=1782164102",
+  "9781250123190": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2146833482633.jpg?v=1774863739",
+  "9781250307255": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/3987483482633.jpg?v=1774863733",
+  "9781250307262": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/3987553482633_f88c4a72-4de5-44e8-97fe-7c017e64eb0d.jpg?v=1785947793",
+  "9781368012584": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1437593482675.jpg?v=1774863783",
+  "9781368066990": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1981653482675.jpg?v=1774863791",
+  "9781368069991": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2011663482675.jpg?v=1774863792",
+  "9781401224691": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24614973482686.jpg?v=1782164211",
+  "9781401229788": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24665943482686.jpg?v=1782164194",
+  "9781401231965": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24687713482686.jpg?v=1782164246",
+  "9781401237653": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24744593482686.jpg?v=1782164143",
+  "9781401241827": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24786333482686.jpg?v=1782164215",
+  "9781401248437": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24852433482686.jpg?v=1782164161",
+  "9781401254711": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24915173482686.jpg?v=1782164207",
+  "9781401266653": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25034593482686.jpg?v=1782164301",
+  "9781401268978": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25057843482686.jpg?v=1782164189",
+  "9781401273514": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25103203482686.jpg?v=1782164170",
+  "9781401278861": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25156673482686.jpg?v=1782164138",
+  "9781401283360": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25201663482686.jpg?v=1782164100",
+  "9781426327995": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22875833482695.jpg?v=1774862992",
+  "9781465415820": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20553093482709.jpg?v=1783624909",
+  "9781465450838": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20903273482709.jpg?v=1774863771",
+  "9781465451606": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20910953482709.jpg?v=1792430777",
+  "9781465457554": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20970433482709.jpg?v=1774863826",
+  "9781465462589": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21020783482709.jpg?v=1774863828",
+  "9781465475503": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21149923482709.jpg?v=1774866533",
+  "9781465489982": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21294713482709.jpg?v=1774866550",
+  "9781597071642": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/17079183482756.jpg?v=1774866537",
+  "9781604339581": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/5501203482759.jpg?v=1774863743",
+  "9781648330223": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648330223_1_e54ed6e9-f2ed-44f3-86c1-534592e49e13.png?v=1713306719",
+  "9781648331220": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648331220_1_2f72aaad-c627-4b8b-9f20-ed26f5bc3536.png?v=1709562789",
+  "9781648332272": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/51B4gcGpsBL.jpg?v=1667224323",
+  "9781648333002": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333002_1.jpg?v=1735831882",
+  "9781648333507": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/MYFIRSTCHRISTMASCOLLECTIONKIDSBOXSET2.jpg?v=1735831992",
+  "9781648333606": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333606_1.png?v=1668793798",
+  "9781648333828": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333828_1.png?v=1709136084",
+  "9781648333903": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333903_1_b5c2cf84-7829-4323-a865-663b38a58fc6.png?v=1709137518",
+  "9781648334085": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334085_1_8be1baa8-6031-4e0b-a176-2600343a8217.png?v=1713306742",
+  "9781648334108": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334108_1_08dcf3be-ea9c-4ede-b413-61de245f6297.png?v=1713306749",
+  "9781648334252": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334252_1_ec59328b-7b15-42e8-a1fa-2fbed2aecb02.png?v=1713306771",
+  "9781648334375": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CELESTIALDREAMSCOLORINGBOOK_710c3e5e-571c-4497-894a-a6d4c76dcd2a.jpg?v=1731428583",
+  "9781648334467": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/EXPRESSYOURSELFCOLORINGBOOK.jpg?v=1731428716",
+  "9781648334757": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/MOONLIGHTMAGICCOLORINGBOOK.jpg?v=1731428761",
+  "9781648334832": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334832_FRONT_1.png?v=1778162280",
+  "9781648334931": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334931_FRONT.png?v=1778165055",
+  "9781648334948": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334948_FRONT.png?v=1778165230",
+  "9781648334993": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/FIRSTBIBLESTORIESFORGIRLS.jpg?v=1731363508",
+  "9781648335556": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture2.jpg?v=1731335433",
+  "9781648335686": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/BOHOCALMCREATIVEPAGESCOLORINGKIT.jpg?v=1731430949",
+  "9781648335808": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335808_1.png?v=1709136331",
+  "9781648336317": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336317_FRONT.png?v=1778173670",
+  "9781648336423": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336423_FRONT.png?v=1778085455",
+  "9781648336997": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_dd573a16-a6e7-40ef-ab7f-984bc774e4c1.jpg?v=1755639821",
+  "9781648337000": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337000.jpg?v=1781643790",
+  "9781648337048": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337048.jpg?v=1781644053",
+  "9781648337055": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337055.jpg?v=1781643137",
+  "9781648337062": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648337062_1.png?v=1709136385",
+  "9781648337161": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337161.jpg?v=1781192274",
+  "9781648337215": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ThusSpokeZarathustra.png?v=1731344329",
+  "9781648337239": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337239.png?v=1781630284",
+  "9781648337260": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337260.jpg?v=1781619485",
+  "9781648337314": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture5.png?v=1731084685",
+  "9781648337369": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337369.png?v=1781190317",
+  "9781648337635": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337635.jpg?v=1781794421",
+  "9781648337680": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/a.png?v=1781619697",
+  "9781648338045": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338045.jpg?v=1778620892",
+  "9781648338106": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338106.png?v=1781021999",
+  "9781648338144": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338144_front.jpg?v=1781023378",
+  "9781648338168": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338168.png?v=1781023165",
+  "9781648338182": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338182_f.jpg?v=1781032865",
+  "9781648338212": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338212_c.jpg?v=1781032711",
+  "9781648338229": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338229_FRONT_1.png?v=1777916555",
+  "9781648338397": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338397_FRONT.png?v=1778075700",
+  "9781648338465": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338465_FRONT_1.png?v=1777916773",
+  "9781648339004": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339004_FRONT.png?v=1775403174",
+  "9781648339028": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339028_FRONT.png?v=1775402805",
+  "9781648339035": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339035_FRONT.png?v=1775402681",
+  "9781648339066": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339066_FRONT.png?v=1775402386",
+  "9781648339219": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/JaneAusten_Cover_front.png?v=1740416603",
+  "9781648339394": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_32d9aec1-17a8-4e40-9075-740a2b9f0254.jpg?v=1754066738",
+  "9781648339424": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_381f2f75-49b6-429b-a216-f7b35adc49de.jpg?v=1753982785",
+  "9781648339448": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_f1114146-5923-489c-b4cc-e619ac76666c.jpg?v=1754063307",
+  "9781648339493": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_8a9d775a-4c41-4c1a-8ff3-d1dbbce69383.jpg?v=1754063435",
+  "9781648339509": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_6ab07ca6-d3fc-4723-b152-1a018e551fc0.jpg?v=1754063764",
+  "9781648339530": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/3_96203b1c-1dd4-4c59-8c0d-ec0854a0453d.jpg?v=1755100575",
+  "9781648339585": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339585_FRONT_9a189f7a-ad38-4d67-b59e-5238406d7ab7.png?v=1777485794",
+  "9781648339592": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339592_FRONT.png?v=1775403545",
+  "9781648339608": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339608_FRONT.png?v=1775403469",
+  "9781648339615": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339615_FRONT.png?v=1775403398",
+  "9781648339707": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339707_FRONT.png?v=1781017147",
+  "9781648339752": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339752_FRONT.png?v=1781018140",
+  "9781648339813": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/91WFb-fRW-L._SL1500.jpg?v=1773241050",
+  "9781648339844": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CB_magical_things_front.png?v=1744990610",
+  "9781648339882": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CB_stress_relief_cover_front.png?v=1744991571",
+  "9781648339974": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CB_cute_and_groovy_front.png?v=1744824529",
+  "9781648339998": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CB_happy_times_front.png?v=1744826668",
+  "9781649374349": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/6476243482775.jpg?v=1774863749",
+  "9781779505095": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15837363482821.jpg?v=1782164304",
+  "9781779510099": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15887403482821.jpg?v=1782164372",
+  "9781779510730": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15893713482821.jpg?v=1782164208",
+  "9781953424310": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/13710533482883.jpg?v=1774866555",
+  "9798898310035": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_ed6cc5bb-855a-4999-b2d2-16551b3cd935.jpg?v=1764885708",
+  "9798898311032": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_3e9de881-e6e0-4610-816d-2624c5b4c7e8.jpg?v=1763051845",
+  "9798898311063": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898311063_FRONT.png?v=1777580411",
+  "9798898311087": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898311087_FRONT.png?v=1777582822",
+  "9798898311100": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPT_Image_Apr_4_2026_09_12_22_PM.png?v=1775309474",
+  "9798898311117": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_1ceed7f0-5596-4aa1-9ed6-bfdf024a9438.jpg?v=1763050393",
+  "9798898311155": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_1aa7cbf3-7f1c-48d5-a7e8-7e50ba36344b.jpg?v=1763051215",
+  "9798898311179": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898311179.MAIN.png?v=1775489963",
+  "9798898311193": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_bb5fea05-c042-4e7c-b3ba-293a3c4b3a81.jpg?v=1763051005",
+  "9798898311230": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_138199a7-751e-4b99-b240-c4abfe02c946.jpg?v=1762881161",
+  "9798898312015": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_5d9d566b-c85e-4f95-8b39-dbf267db2b91.jpg?v=1761760703",
+  "9798898312152": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_3d8a95ee-b56e-4ec0-994d-4032434ec938.jpg?v=1762878994",
+  "9798898312183": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_0d5bb95a-6f1c-4628-bfed-26a0f01ccf23.jpg?v=1762879633",
+  "9798898312435": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ClassicColorsMarkerSetandSwatchChart_1.png?v=1793013387",
+  "9798898314101": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898314101FRONT.png?v=1777499423",
+  "9798898314118": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898314118FRONT.png?v=1777499648"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1548,6 +1675,26 @@ async function apiPost(body) {
   }
   return d;
 }
+function batchOrderCount() {
+  if (!state) return 0;
+  const c = state.counts || {};
+  const n = Number(c.total);
+  if (Number.isFinite(n) && n > 0) return n;
+  return Array.isArray(state.orders) ? state.orders.length : 0;
+}
+function batchBookCount() {
+  if (!state) return 0;
+  const c = state.counts || {};
+  const n = Number(c.total_units);
+  if (Number.isFinite(n) && n > 0) return n;
+  return (state.orders || []).reduce((sum, order) => sum + (Number(order && order.total_units) || bookCount(order) || 0), 0);
+}
+function renderBatchBanner() {
+  const el = $('batch-banner');
+  if (!el) return;
+  const n = batchOrderCount();
+  el.innerHTML = (n ? (esc(String(n)) + ' ') : '') + 'MULTI-ORDERS PACK STATION · <span class="batch-ids">' + esc(BATCH_IDS) + '</span>';
+}
 function renderCounts() {
   if (!state) return;
   const c = state.counts || {};
@@ -1556,8 +1703,8 @@ function renderCounts() {
   const parked = c.parked ?? state.orders.filter((o) => o.status === 'parked').length;
   const shipped = c.shipped ?? state.orders.filter((o) => o.status === 'shipped').length;
   const missing = c.missing ?? state.orders.filter((o) => o.status === 'missing').length;
-  const totalOrders = c.total ?? 111;
-  const totalBooks = c.total_units ?? 340;
+  const totalOrders = c.total ?? batchOrderCount();
+  const totalBooks = c.total_units ?? batchBookCount();
   const scanned = c.scanned_units ?? 0;
   $('tab-waiting').textContent = String(waiting);
   $('tab-in_progress').textContent = String(inProgress);
@@ -1569,6 +1716,7 @@ function renderCounts() {
   const statsText = finished + ' / ' + totalOrders + ' orders finished · ' + scanned + ' / ' + totalBooks + ' books scanned · ' + shipped + ' shipped';
   $('sandbox-stats').textContent = statsText;
   if ($('hdr-stats')) $('hdr-stats').textContent = statsText;
+  renderBatchBanner();
   const tab = queueTab();
   document.querySelectorAll('.tab').forEach((btn) => btn.classList.toggle('on', btn.dataset.tab === tab));
   if (isDesktopSplit() && state) fillQueue(desktopTab);
@@ -2138,7 +2286,7 @@ async function confirmReset() {
     $('isbn-input').value = '';
     $('order-isbn').value = '';
     $('ready-msg').classList.add('ok');
-    $('ready-msg').textContent = 'All 111 orders are waiting again.';
+    $('ready-msg').textContent = 'All orders in this batch are waiting again.';
     closeSheet();
     renderCounts();
     show('ready');
@@ -2165,10 +2313,10 @@ function missingReportLines(order) {
 }
 function missingReportMailto(missing) {
   const to = 'karina@bks4less.com,kristofer.alykohin@gmail.com';
-  const subject = 'FINDER Missing Books Report — WMS-PICK029271 (111 Multi-Orders)';
+  const subject = 'FINDER Missing Books Report — ' + BATCH_IDS;
   const parts = [
     'FINDER Missing Books Report',
-    'WMS-PICK029271 (111 Multi-Orders)',
+    BATCH_IDS,
     ''
   ];
   missing.forEach((order) => {
@@ -2233,7 +2381,7 @@ function fillSamples() {
     }
     return '<button type="button" class="sample" data-isbn="' + esc(row.isbn) + '"><span class="sample-isbn">' + esc(row.isbn) + '</span><span class="sample-meta">' + esc(meta) + '</span><span class="sample-title">' + esc(title) + '</span></button>';
   }).join('');
-  const wrong = '<button type="button" class="sample warn-sample" data-isbn="9780000000000"><span class="sample-isbn">9780000000000</span><span class="sample-meta">Not one of these 111 orders. On an open order this is the red warning. On the home screen it is no match.</span></button>';
+  const wrong = '<button type="button" class="sample warn-sample" data-isbn="9780000000000"><span class="sample-isbn">9780000000000</span><span class="sample-meta">Not one of the orders in this batch. On an open order this is the red warning. On the home screen it is no match.</span></button>';
   $('sheet-body').innerHTML = '<p class="sheet-intro">Tap a row to scan it, the same as a wedge scanner. Two phones can scan the same ISBN and each gets a different waiting order.</p>' + rows + wrong;
 }
 function queueLineCode(l) {
@@ -3216,7 +3364,7 @@ function computeLiveMetrics(nowMs) {
   const counts = (state && state.counts) || {};
   const shipped = shippedOrderList();
   const parkedCount = orders.filter((o) => o.status === 'parked').length;
-  const totalOrders = counts.total ?? (orders.length || 111);
+  const totalOrders = counts.total ?? orders.length;
   const totalBooks = counts.total_units ?? orders.reduce((s, o) => s + orderUnits(o), 0);
   let shippedBooks = 0;
   let last60Books = 0;
@@ -3781,6 +3929,7 @@ function bind() {
 }
 async function boot() {
   renderStationPill();
+  renderBatchBanner();
   renderAutoPrintToggle();
   renderReprintLast();
   renderReprintModalBtn();
