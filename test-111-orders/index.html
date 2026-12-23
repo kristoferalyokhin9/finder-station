@@ -16,6 +16,12 @@
     .test-banner { position: sticky; top: 0; z-index: 50; background: #f5c400; color: #1a1200; border-bottom: 4px solid #8a1f11; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .test-banner-text { font-weight: 900; font-size: clamp(13px, 2.6vw, 18px); letter-spacing: .01em; line-height: 1.25; }
     .test-banner-text .batch-ids { white-space: nowrap; }
+    .test-banner-lead { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+    #batch-select {
+      flex: none; max-width: min(320px, 52vw); min-width: 0; min-height: 44px;
+      border: 2px solid #1a1200; border-radius: 8px; background: #fff; color: #1a1200;
+      font-weight: 800; font-size: 13px; padding: 6px 8px;
+    }
     .test-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .test-banner-actions button { border: 0; border-radius: 8px; font-weight: 900; font-size: 14px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
     #btn-samples { background: #1e3a5c; color: #fff; }
@@ -422,6 +428,13 @@
       .tiles { max-height: 32vh; }
       .body { padding: 10px; }
       .scanrow .btn { padding: 10px 10px; font-size: 13px; }
+      .test-banner { padding: 8px 10px; gap: 8px; }
+      .test-banner-lead { width: 100%; flex-wrap: nowrap; }
+      .test-banner-text {
+        min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 12px;
+      }
+      #batch-select { max-width: 48%; min-height: 40px; font-size: 11px; padding: 4px 6px; }
     }
     @media (max-height: 900px), (max-width: 700px) {
       .btn.big { font-size: 18px; padding: 12px 10px; }
@@ -453,9 +466,17 @@
       .test-banner {
         display: contents;
       }
+      .test-banner-lead {
+        display: flex; align-items: center; gap: 8px; order: 0;
+        flex: 1 1 auto; min-width: 0;
+      }
       .test-banner-text {
         display: block; order: 0; color: #f5c400; font-size: 12px; font-weight: 900;
-        line-height: 1.2; white-space: nowrap; flex: 1 1 auto; min-width: 0;
+        line-height: 1.2; white-space: nowrap; flex: 0 0 auto; min-width: 0;
+      }
+      #batch-select {
+        min-height: 32px; width: 248px; max-width: 248px; font-size: 11px; padding: 3px 6px;
+        border-width: 1.5px; border-radius: 6px;
       }
       .test-banner-actions { order: 1; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
       .test-banner-actions button {
@@ -649,7 +670,10 @@
 <body>
 <div class="top-chrome">
 <div class="test-banner" id="test-banner">
-  <div class="test-banner-text" id="batch-banner">MULTI-ORDERS PACK STATION · S-ORD122502</div>
+  <div class="test-banner-lead">
+    <div class="test-banner-text" id="batch-banner">MULTI-ORDERS PACK STATION</div>
+    <select id="batch-select" aria-label="Select batch"></select>
+  </div>
   <div class="test-banner-actions">
     <button type="button" id="btn-autoprint" aria-pressed="true">Auto-Print: ON</button>
     <button type="button" id="btn-reprint-last" disabled>Reprint Last</button>
@@ -825,7 +849,7 @@
 <div class="overlay hidden" id="reset-overlay">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-title">
     <h2 id="reset-title">Reset All Orders</h2>
-    <p>This puts all orders in this batch back to waiting for every phone. Type <b>RESET</b> to confirm. Production FINDER is not changed.</p>
+    <p id="reset-copy">This resets ONLY the currently selected batch. Other batches are not changed. Type <b>RESET</b> to confirm. Production FINDER is not changed.</p>
     <input id="reset-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type RESET">
     <div class="actions">
       <button type="button" class="btn" id="btn-reset-cancel">Cancel</button>
@@ -928,39 +952,51 @@ const NAME_KEY = 'finder_test111_station_name';
 const AUTOPRINT_KEY = 'finder111_autoprint';
 const LAST_SLIP_KEY = 'finder111_last_slip';
 const RECENT_PRINTS_KEY = 'finder111_recent_prints';
+const BATCH_KEY = 'finder_selected_batch_id';
 const POLL_MS = 4000;
 const LOCK_OPEN = 'Order is open on this station. Finish it with GREEN (shipped) or RED (missing) before the next order.';
 const LOCK_LABEL = 'Scan the label barcode with ShipWise, then tap GREEN or RED. Next order unlocks after you choose.';
 const LOCKED_MSG = 'LOCKED – scan ignored. Tap GREEN (shipped) or RED (missing) for this order first.';
+const BATCH_SWITCH_LOCK_MSG = 'Finish GREEN or RED on the current order before switching batches.';
 const STATUS_LABEL = { waiting: 'Waiting', in_progress: 'In Progress on Phones', parked: 'Parked', shipped: 'Shipped', missing: 'Missing' };
-const BATCH_IDS = 'S-ORD122502';
 
 const SKU_IMAGES = {
   "429-764-003-065": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/NC1.png?v=1776278336",
   "547-370-813": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/SV1.png?v=1775734483",
   "9780316474641": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/18229413482300.jpg?v=1774863809",
+  "9780744031386": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24756783482452.jpg?v=1790624229",
   "9780744031430": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24757223482452.jpg?v=1790624254",
   "9780744038064": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24823563482452.jpg?v=1790624256",
   "9780744038071": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24823633482452.jpg?v=1790624242",
   "9780744039443": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24837353482452.jpg?v=1774862911",
+  "9780744056709": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25010013482452.jpg?v=1774862959",
+  "9780744063516": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25078083482452_670029b3-8e59-4e50-a16e-96932af35c5f.jpg?v=1785947795",
   "9780756605971": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/10073683482457.jpg?v=1774863033",
   "9780756686062": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ec9eb34be3f740018d82ed3d5b8ab8cb_tplv-fhlh96nyum-origin-jpeg.jpg?v=1769536663",
   "9780762441778": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12260173482459.jpg?v=1782246728",
+  "9780762471447": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12556863482459.jpg?v=1774862901",
   "9780762472154": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12563933482459.jpg?v=1774866538",
+  "9780762473274": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12575133482459.jpg?v=1777580812",
   "9780762478576": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12628153482459.jpg?v=1774863772",
   "9780762499571": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/12838103482459.jpg?v=1782246693",
   "9780785154419": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/14700263482467.jpg?v=1782164102",
   "9781250123190": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2146833482633.jpg?v=1774863739",
+  "9781250133403": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2248963482633.jpg?v=1774863753",
   "9781250160492": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2519853482633.jpg?v=1774863771",
   "9781250187796": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2792893482633.jpg?v=1774863819",
+  "9781250206671": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2981643482633.jpg?v=1774863774",
+  "9781250307224": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/3987173482633.jpg?v=1774863798",
   "9781250307255": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/3987483482633.jpg?v=1774863733",
   "9781250307262": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/3987553482633_f88c4a72-4de5-44e8-97fe-7c017e64eb0d.jpg?v=1785947793",
   "9781250368881": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/5421b561752e49d5ae1355fbffd8c25a_tplv-fhlh96nyum-origin-jpeg.jpg?v=1763158776",
+  "9781250760890": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/8523833482633.jpg?v=1774863799",
   "9781250761217": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/8527103482633.jpg?v=1774863755",
   "9781368012584": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1437593482675.jpg?v=1774863783",
+  "9781368052764": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1839393482675.jpg?v=1774863750",
   "9781368055406": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1865813482675.jpg?v=1774862990",
   "9781368066990": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1981653482675.jpg?v=1774863791",
   "9781368069991": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/2011663482675.jpg?v=1774863792",
+  "9781401200299": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24371053482686.jpg?v=1782164144",
   "9781401216917": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24537233482686_03569a68-e620-4303-8502-038f9b2300fb.jpg?v=1785947788",
   "9781401224691": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24614973482686.jpg?v=1782164211",
   "9781401229788": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24665943482686.jpg?v=1782164194",
@@ -969,23 +1005,35 @@ const SKU_IMAGES = {
   "9781401241827": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24786333482686.jpg?v=1782164215",
   "9781401248437": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24852433482686.jpg?v=1782164161",
   "9781401254711": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24915173482686.jpg?v=1782164207",
+  "9781401257989": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24947953482686.jpg?v=1782164075",
   "9781401261207": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24980133482686.jpg?v=1782164208",
   "9781401264550": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25013563482686.jpg?v=1782164218",
   "9781401266653": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25034593482686.jpg?v=1782164301",
   "9781401268978": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25057843482686.jpg?v=1782164189",
   "9781401273514": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25103203482686.jpg?v=1782164170",
+  "9781401277253": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25140593482686.jpg?v=1782164110",
   "9781401278861": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25156673482686.jpg?v=1782164138",
+  "9781401280765": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25175713482686.jpg?v=1782164085",
   "9781401283360": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25201663482686.jpg?v=1782164100",
+  "9781401283407": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25202133482686.jpg?v=1774863828",
+  "9781401290986": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/25277923482686.jpg?v=1782164142",
   "9781423653578": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/24217523482694.jpg?v=1774863766",
   "9781426309182": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22687773482695.jpg?v=1774863003",
+  "9781426325465": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22850603482695.jpg?v=1774863789",
   "9781426327704": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22872993482695.jpg?v=1774863854",
   "9781426327995": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22875833482695.jpg?v=1774862992",
   "9781426334795": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22943903482695.jpg?v=1774862912",
   "9781426338656": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22982513482695.jpg?v=1774862989",
+  "9781426339080": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/22986753482695.jpg?v=1774863035",
+  "9781452102498": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/27848823482704.jpg?v=1774862894",
   "9781452116730": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/27991143482704.jpg?v=1774863850",
   "9781465415820": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20553093482709.jpg?v=1783624909",
   "9781465416544": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20560333482709.jpg?v=1774863775",
+  "9781465416605": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20560943482709.jpg?v=1774863762",
   "9781465420497": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20599863482709_156e72bb-1574-45f7-a0b4-3b7df1007070.jpg?v=1785947780",
+  "9781465435477": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20749663482709.jpg?v=1774863809",
+  "9781465438171": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20776603482709_733dcdaa-d2fa-433c-ad67-82c2da95badd.jpg?v=1785947795",
+  "9781465444523": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20840123482709.jpg?v=1790624235",
   "9781465450838": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20903273482709.jpg?v=1774863771",
   "9781465451606": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20910953482709.jpg?v=1792430777",
   "9781465457554": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/20970433482709.jpg?v=1774863826",
@@ -993,17 +1041,26 @@ const SKU_IMAGES = {
   "9781465462589": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21020783482709.jpg?v=1774863828",
   "9781465470935": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21104243482709.jpg?v=1774863867",
   "9781465474513": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21140023482709.jpg?v=1774863837",
+  "9781465474933": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21144223482709.jpg?v=1774863762",
   "9781465475503": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21149923482709.jpg?v=1774866533",
   "9781465482457": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21219463482709.jpg?v=1774863060",
   "9781465489982": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/21294713482709.jpg?v=1774866550",
   "9781597071642": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/17079183482756.jpg?v=1774866537",
   "9781604339581": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/5501203482759.jpg?v=1774863743",
+  "9781626727113": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/4690203482767.jpg?v=1774863786",
+  "9781627798679": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15405863482767.jpg?v=1774862983",
+  "9781635861549": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/11777193482770.jpg?v=1774863048",
+  "9781648330018": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330018_1.png?v=1668793508",
   "9781648330025": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330025_1.png?v=1709135989",
   "9781648330032": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330032_1_9832bc29-6af1-4e61-b97e-eadc07581317.png?v=1709137298",
   "9781648330056": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330056_1_e2cfb8ea-dfb6-4341-96f6-a118ce65806e.png?v=1709137312",
+  "9781648330063": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330063_1_9d897e19-4b40-404b-99aa-1df5a41bda99.png?v=1709137319",
   "9781648330087": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648330087_FRONT.png?v=1777912757",
+  "9781648330094": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330094_1.png?v=1709136003",
   "9781648330124": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648330124_FRONT.png?v=1777912560",
+  "9781648330131": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330131_1.png?v=1709136030",
   "9781648330193": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330193_1_f3efb4d6-07fa-4ebf-8502-fa7b83c5916b.png?v=1709137332",
+  "9781648330216": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648330216_1.png?v=1709562734",
   "9781648330223": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648330223_1_e54ed6e9-f2ed-44f3-86c1-534592e49e13.png?v=1713306719",
   "9781648330452": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330452_1.png?v=1668793533",
   "9781648330889": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648330889_1.png?v=1668793557",
@@ -1017,7 +1074,9 @@ const SKU_IMAGES = {
   "9781648332043": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/51wrxUsvPOL.jpg?v=1667225349",
   "9781648332272": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/51B4gcGpsBL.jpg?v=1667224323",
   "9781648332463": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648332463_1.png?v=1668793692",
+  "9781648332487": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/81ZpNk_-8yL.jpg?v=1667224029",
   "9781648333002": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333002_1.jpg?v=1735831882",
+  "9781648333361": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333361_1.png?v=1668793725",
   "9781648333408": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648333408_1_8dbc6f00-015f-4b0b-8e5f-e2127fa4de45.png?v=1709139273",
   "9781648333507": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/MYFIRSTCHRISTMASCOLLECTIONKIDSBOXSET2.jpg?v=1735831992",
   "9781648333538": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333538_1.png?v=1669226304",
@@ -1029,6 +1088,7 @@ const SKU_IMAGES = {
   "9781648333859": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648333859_1_9c1b1914-4bc3-4e65-b602-0cb808cd435a.png?v=1713306734",
   "9781648333873": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333873_1_2eb1e66e-8a67-42e9-8b01-1fa04ce9571b.png?v=1709137497",
   "9781648333903": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333903_1_b5c2cf84-7829-4323-a865-663b38a58fc6.png?v=1709137518",
+  "9781648333965": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648333965_1.png?v=1714662193",
   "9781648333989": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333989_1.png?v=1709136133",
   "9781648334085": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334085_1_8be1baa8-6031-4e0b-a176-2600343a8217.png?v=1713306742",
   "9781648334108": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334108_1_08dcf3be-ea9c-4ede-b413-61de245f6297.png?v=1713306749",
@@ -1051,22 +1111,27 @@ const SKU_IMAGES = {
   "9781648334931": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334931_FRONT.png?v=1778165055",
   "9781648334948": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334948_FRONT.png?v=1778165230",
   "9781648334962": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648334962_FRONT.png?v=1778165404",
+  "9781648334986": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_bc171886-ab0e-42c8-a431-386cfb43f01d.jpg?v=1756139584",
   "9781648334993": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/FIRSTBIBLESTORIESFORGIRLS.jpg?v=1731363508",
   "9781648335006": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335006_1.png?v=1709136168",
   "9781648335044": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/CarryAlongMyDaddyandMe.jpg?v=1731361897",
   "9781648335372": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/GOLDENDRAGON.jpg?v=1731336556",
   "9781648335525": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648335525_FRONT.png?v=1778084457",
   "9781648335556": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture2.jpg?v=1731335433",
+  "9781648335570": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648335570_FRONT.png?v=1778084770",
   "9781648335587": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335587_1.png?v=1709136249",
   "9781648335631": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335631_1.png?v=1709136274",
   "9781648335679": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648335679.png?v=1777410386",
   "9781648335686": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/BOHOCALMCREATIVEPAGESCOLORINGKIT.jpg?v=1731430949",
   "9781648335730": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648335730_1_c6db0bba-cf32-4935-9b9a-7139f5976b76.png?v=1713306798",
+  "9781648335792": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335792_1.png?v=1709136322",
   "9781648335808": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648335808_1.png?v=1709136331",
   "9781648336010": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336010_FRONT.png?v=1778165494",
   "9781648336034": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/IAMABIGSISTER.jpg?v=1731425020",
   "9781648336041": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336041.jpg?v=1731425140",
+  "9781648336089": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336089.jpg?v=1731451767",
   "9781648336096": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/WONDERFULWILDERNESSCOLORINGBOOK.jpg?v=1731429193",
+  "9781648336201": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336201.jpg?v=1732052187",
   "9781648336232": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336232_FRONT.png?v=1777649505",
   "9781648336263": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336362_FRONT_1.png?v=1778173213",
   "9781648336317": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648336317_FRONT.png?v=1778173670",
@@ -1087,8 +1152,10 @@ const SKU_IMAGES = {
   "9781648337048": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337048.jpg?v=1781644053",
   "9781648337055": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337055.jpg?v=1781643137",
   "9781648337062": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648337062_1.png?v=1709136385",
+  "9781648337079": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337079_1_b7b734ff-68bf-400f-9b59-b21bfe8b3750.png?v=1714399266",
   "9781648337161": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337161.jpg?v=1781192274",
   "9781648337178": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337178.png?v=1781191607",
+  "9781648337185": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture18.png?v=1731087666",
   "9781648337215": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ThusSpokeZarathustra.png?v=1731344329",
   "9781648337239": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337239.png?v=1781630284",
   "9781648337246": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337246.png?v=1781627146",
@@ -1096,9 +1163,12 @@ const SKU_IMAGES = {
   "9781648337277": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337277.png?v=1781626618",
   "9781648337314": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture5.png?v=1731084685",
   "9781648337369": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337369.png?v=1781190317",
+  "9781648337406": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337406.png?v=1781122241",
   "9781648337437": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337437.png?v=1781122586",
+  "9781648337468": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337468.MAIN.png?v=1775256808",
   "9781648337505": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/philosoper.png?v=1735845318",
   "9781648337581": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Huck_fin_front.png?v=1745939176",
+  "9781648337611": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/FarewellToArms_Cover_front.png?v=1739991676",
   "9781648337635": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337635.jpg?v=1781794421",
   "9781648337673": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337673.png?v=1781625289",
   "9781648337680": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/a.png?v=1781619697",
@@ -1108,6 +1178,7 @@ const SKU_IMAGES = {
   "9781648337888": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337888.MAIN.png?v=1775255707",
   "9781648337895": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337895.MAIN.png?v=1775255795",
   "9781648337963": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337963.png?v=1781190051",
+  "9781648338014": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338014_cover.jpg?v=1781021667",
   "9781648338021": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338021.PT02.jpg?v=1735323997",
   "9781648338038": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338038.PT02.jpg?v=1735323905",
   "9781648338045": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338045.jpg?v=1778620892",
@@ -1121,6 +1192,7 @@ const SKU_IMAGES = {
   "9781648338168": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338168.png?v=1781023165",
   "9781648338175": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338175.jpg?v=1778604515",
   "9781648338182": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338182_f.jpg?v=1781032865",
+  "9781648338199": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338199_c.jpg?v=1781032446",
   "9781648338212": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338212_c.jpg?v=1781032711",
   "9781648338229": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338229_FRONT_1.png?v=1777916555",
   "9781648338236": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338236_c.jpg?v=1781032286",
@@ -1138,6 +1210,7 @@ const SKU_IMAGES = {
   "9781648338380": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338380.jpg?v=1781107679",
   "9781648338397": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338397_FRONT.png?v=1778075700",
   "9781648338427": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338427.jpg?v=1781024443",
+  "9781648338434": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338434_FRONT.png?v=1778075856",
   "9781648338441": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338441.jpg?v=1781024621",
   "9781648338458": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338458_FRONT.png?v=1778076062",
   "9781648338465": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338465_FRONT_1.png?v=1777916773",
@@ -1167,6 +1240,7 @@ const SKU_IMAGES = {
   "9781648339608": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339608_FRONT.png?v=1775403469",
   "9781648339615": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339615_FRONT.png?v=1775403398",
   "9781648339684": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339684_FRONT.png?v=1781016427",
+  "9781648339691": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339691_FRONT.png?v=1781016845",
   "9781648339707": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339707_FRONT.png?v=1781017147",
   "9781648339721": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339721_FRONT.png?v=1781017605",
   "9781648339738": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339738_FRONT.png?v=1781017709",
@@ -1183,11 +1257,18 @@ const SKU_IMAGES = {
   "9781649374349": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/6476243482775.jpg?v=1774863749",
   "9781771386159": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/18905373482818.jpg?v=1774863968",
   "9781772754988": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/4507873482819.jpg?v=1774863804",
+  "9781779501219": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15798603482821.jpg?v=1774863810",
   "9781779505095": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15837363482821.jpg?v=1782164304",
+  "9781779506092": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15847333482821.jpg?v=1782164253",
+  "9781779508898": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15875393482821.jpg?v=1774863836",
   "9781779510099": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15887403482821.jpg?v=1782164372",
   "9781779510730": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15893713482821.jpg?v=1782164208",
+  "9781779512666": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15913073482821.jpg?v=1782164236",
   "9781779514523": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15931643482821.jpg?v=1782164184",
+  "9781779520234": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/15988753482821.jpg?v=1782164121",
+  "9781779521439": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/16000803482821.jpg?v=1782164207",
   "9781779524386": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/16030273482821.jpg?v=1782164178",
+  "9781789052848": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/27057523482824.jpg?v=1774863056",
   "9781909958364": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/337923482868.jpg?v=1774863793",
   "9781947788572": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/MYFIRSTNURSERYRHYMESKidsBookSide.png?v=1666364676",
   "9781947788909": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781947788909_FRONT.png?v=1777651121",
@@ -1221,7 +1302,9 @@ const SKU_IMAGES = {
   "9798898311247": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_c15833cd-a07b-4aa3-a2e2-8e651f9afe5d.jpg?v=1769698043",
   "9798898311278": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_3cc5cf1b-2e1a-48ae-87f2-03f23ca4c364.jpg?v=1769698559",
   "9798898311285": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/ChatGPT_Image_Apr_4_2026_09_39_48_PM.png?v=1775311263",
+  "9798898312008": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_2a23731d-f1e3-410d-82dc-eee6909bee3e.jpg?v=1761760819",
   "9798898312015": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_5d9d566b-c85e-4f95-8b39-dbf267db2b91.jpg?v=1761760703",
+  "9798898312060": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_508867a7-5af4-4f7e-9f76-4396bdea9bbb.jpg?v=1774630551",
   "9798898312152": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_3d8a95ee-b56e-4ec0-994d-4032434ec938.jpg?v=1762878994",
   "9798898312183": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_0d5bb95a-6f1c-4628-bfed-26a0f01ccf23.jpg?v=1762879633",
   "9798898312428": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/BrightColors24-MarkerStudioSet_1.png?v=1793012602",
@@ -1387,6 +1470,10 @@ function saveLastSlip(orderNumber) {
   try { localStorage.setItem(LAST_SLIP_KEY, value); } catch (_) {}
   renderReprintLast();
 }
+function clearLastSlip() {
+  try { localStorage.removeItem(LAST_SLIP_KEY); } catch (_) {}
+  renderReprintLast();
+}
 function loadRecentPrints() {
   try {
     const raw = localStorage.getItem(RECENT_PRINTS_KEY);
@@ -1454,6 +1541,48 @@ let autoPrintOn = loadAutoPrint();
 let printFocusTimer = 0;
 let autoPrintedOrder = '';
 let editingParkBin = '';
+let selectedBatchId = loadInitialBatchId();
+let liveBatches = [];
+let recoveringBatch = false;
+let switchingBatch = false;
+
+function loadInitialBatchId() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = String(params.get('batch') || '').trim();
+    if (fromUrl) return fromUrl;
+  } catch (_) {}
+  try {
+    const saved = localStorage.getItem(BATCH_KEY);
+    return saved && String(saved).trim() ? String(saved).trim() : '';
+  } catch (_) {
+    return '';
+  }
+}
+function saveSelectedBatchId(id) {
+  selectedBatchId = String(id || '').trim();
+  try {
+    if (selectedBatchId) localStorage.setItem(BATCH_KEY, selectedBatchId);
+    else localStorage.removeItem(BATCH_KEY);
+  } catch (_) {}
+}
+function syncBatchQuery() {
+  try {
+    const url = new URL(window.location.href);
+    if (selectedBatchId) url.searchParams.set('batch', selectedBatchId);
+    else url.searchParams.delete('batch');
+    const next = url.pathname + url.search + url.hash;
+    if (next !== (window.location.pathname + window.location.search + window.location.hash)) {
+      history.replaceState(null, '', next);
+    }
+  } catch (_) {}
+}
+function withBatchId(body) {
+  const out = Object.assign({}, body || {});
+  if (selectedBatchId) out.batch_id = selectedBatchId;
+  else delete out.batch_id;
+  return out;
+}
 
 function itemsOf(o) { return (o && Array.isArray(o.items)) ? o.items : []; }
 function bookCount(o) { return itemsOf(o).reduce((s, l) => s + (Number(l.qty) || 0), 0); }
@@ -1660,6 +1789,11 @@ function restoreUi(ui) {
     return;
   }
   if (scanFocused) return;
+  if (ui.activeId === 'batch-select') {
+    const sel = $('batch-select');
+    if (sel && document.activeElement !== sel) focusNoScroll(sel);
+    return;
+  }
   const el = ui.activeId && $(ui.activeId);
   if (el && (el.id === 'isbn-input' || el.id === 'order-isbn')) {
     if (typeof el.focus === 'function' && !el.disabled && document.activeElement !== el) focusNoScroll(el);
@@ -1673,34 +1807,68 @@ function restoreUi(ui) {
 }
 function applyPayload(d) {
   if (!d || !Array.isArray(d.orders)) throw new Error('Live API returned no orders.');
+  if (Array.isArray(d.batches)) liveBatches = d.batches;
+  if (d.selected_batch_id) saveSelectedBatchId(String(d.selected_batch_id));
   const active = d.active_order && typeof d.active_order === 'object' ? d.active_order : null;
   state = {
     counts: d.counts || {},
     orders: d.orders,
     activeOrder: active
   };
+  renderBatchSelect();
+  renderBatchChrome();
   renderReprintModalBtn();
   renderStatsModalBtn();
 }
-async function apiGet() {
-  const r = await fetch(API + '?station_id=' + encodeURIComponent(STATION), { cache: 'no-store' });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.ok === false) {
-    const err = new Error(d.error || ('HTTP ' + r.status));
-    err.status = r.status;
-    err.payload = d;
-    throw err;
+async function recoverUnknownBatch(payload) {
+  if (recoveringBatch) throw new Error('unknown_batch_id');
+  recoveringBatch = true;
+  try {
+    try { localStorage.removeItem(BATCH_KEY); } catch (_) {}
+    selectedBatchId = '';
+    const list = payload && Array.isArray(payload.batches) ? payload.batches : [];
+    if (list.length && list[0] && list[0].batch_id) selectedBatchId = String(list[0].batch_id).trim();
+    if (selectedBatchId) {
+      try { localStorage.setItem(BATCH_KEY, selectedBatchId); } catch (_) {}
+    }
+    const body = { action: 'state', station_id: STATION };
+    if (selectedBatchId) body.batch_id = selectedBatchId;
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const d = await r.json().catch(() => ({}));
+    d._status = r.status;
+    if (!r.ok || d.ok === false) {
+      const err = new Error(d.error || ('HTTP ' + r.status));
+      err.status = r.status;
+      err.payload = d;
+      throw err;
+    }
+    return d;
+  } finally {
+    recoveringBatch = false;
   }
-  return d;
 }
 async function apiPost(body) {
+  const payload = withBatchId(body);
   const r = await fetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(payload)
   });
   const d = await r.json().catch(() => ({}));
   d._status = r.status;
+  if (d.error === 'unknown_batch_id') {
+    const recovered = await recoverUnknownBatch(d);
+    if (payload.action === 'state') return recovered;
+    applyPayload(recovered);
+    const err = new Error('unknown_batch_id');
+    err.status = 400;
+    err.payload = d;
+    throw err;
+  }
   if (r.status === 409) {
     const err = new Error(conflictMessage(d.error));
     err.status = 409;
@@ -1729,11 +1897,127 @@ function batchBookCount() {
   if (Number.isFinite(n) && n > 0) return n;
   return (state.orders || []).reduce((sum, order) => sum + (Number(order && order.total_units) || bookCount(order) || 0), 0);
 }
+function batchChromeLabel() {
+  const n = batchOrderCount();
+  const id = selectedBatchId || '';
+  return (n ? (String(n) + ' ') : '') + 'MULTI-ORDERS PACK STATION' + (id ? (' · ' + id) : '');
+}
 function renderBatchBanner() {
   const el = $('batch-banner');
   if (!el) return;
   const n = batchOrderCount();
-  el.innerHTML = (n ? (esc(String(n)) + ' ') : '') + 'MULTI-ORDERS PACK STATION · <span class="batch-ids">' + esc(BATCH_IDS) + '</span>';
+  const id = selectedBatchId || '';
+  el.innerHTML = (n ? (esc(String(n)) + ' ') : '') + 'MULTI-ORDERS PACK STATION' + (id ? (' · <span class="batch-ids">' + esc(id) + '</span>') : '');
+}
+function renderBatchChrome() {
+  renderBatchBanner();
+  const label = batchChromeLabel();
+  if (document.title !== label) document.title = label;
+  syncBatchQuery();
+}
+function batchOptionLabel(batch) {
+  const id = String((batch && batch.batch_id) || '');
+  const total = Number(batch && batch.total) || 0;
+  const shipped = Number(batch && batch.shipped) || 0;
+  const completed = String((batch && batch.status) || '') === 'completed';
+  return id + ' · ' + total + ' orders (' + shipped + '/' + total + ' shipped' + (completed ? ' · Done' : '') + ')';
+}
+function renderBatchSelect() {
+  const sel = $('batch-select');
+  if (!sel) return;
+  const list = Array.isArray(liveBatches) ? liveBatches : [];
+  const focused = document.activeElement === sel;
+  const sig = list.map((b) => [b.batch_id, b.status, b.total, b.shipped].join(':')).join('|') + '#' + (selectedBatchId || '');
+  if (sel.dataset.sig === sig && (!selectedBatchId || sel.value === selectedBatchId)) return;
+  const currentValues = Array.from(sel.options).map((o) => o.value).join('|');
+  const nextValues = list.map((b) => String(b.batch_id || '')).join('|');
+  if (focused && currentValues && currentValues === nextValues) {
+    list.forEach((b) => {
+      const opt = Array.from(sel.options).find((o) => o.value === String(b.batch_id || ''));
+      if (opt) opt.textContent = batchOptionLabel(b);
+    });
+    if (selectedBatchId && sel.value !== selectedBatchId) sel.value = selectedBatchId;
+    sel.dataset.sig = sig;
+    return;
+  }
+  const active = list.filter((b) => String(b.status || '') !== 'completed');
+  const completed = list.filter((b) => String(b.status || '') === 'completed');
+  const optionHtml = (b) => '<option value="' + esc(b.batch_id) + '">' + esc(batchOptionLabel(b)) + '</option>';
+  let html = '';
+  if (active.length && completed.length) {
+    html += '<optgroup label="Active Batches">' + active.map(optionHtml).join('') + '</optgroup>';
+    html += '<optgroup label="Completed Batches">' + completed.map(optionHtml).join('') + '</optgroup>';
+  } else {
+    html += list.map(optionHtml).join('');
+  }
+  sel.innerHTML = html;
+  if (selectedBatchId) sel.value = selectedBatchId;
+  sel.dataset.sig = sig;
+  if (focused) focusNoScroll(sel);
+}
+function showBatchSwitchStatus(msg) {
+  if ($('ready-msg')) $('ready-msg').textContent = msg;
+  if ($('order-msg') && currentOrder()) $('order-msg').textContent = msg;
+}
+function resetTransientUiForBatchSwitch() {
+  missSel = new Set();
+  lockBuf = '';
+  autoPrintedOrder = '';
+  expandedQueueOrders.clear();
+  editingParkBin = '';
+  parkedChoiceIsbn = '';
+  warn('');
+  clearScanInputs();
+  clearScanQueues();
+  closeHoldBox(false);
+  if ($('park-box')) $('park-box').classList.add('hidden');
+  if ($('park-note')) $('park-note').value = '';
+  if ($('lock-banner')) $('lock-banner').classList.remove('alert');
+  if (coverLightboxOpen()) closeCoverLightbox();
+  if (reprintModalOpen()) closeReprintModal(false);
+  if (statsModalOpen()) closeStatsModal(false);
+  if (parkedChoiceModalOpen()) closeParkedChoiceModal(false);
+  if ($('overlay') && !$('overlay').classList.contains('hidden')) closeSheet();
+  if ($('ready-msg')) {
+    $('ready-msg').classList.remove('ok');
+    $('ready-msg').textContent = '';
+  }
+  if ($('order-msg')) $('order-msg').textContent = '';
+  setQueueError('');
+}
+async function onBatchSelectChange() {
+  const sel = $('batch-select');
+  const next = sel ? String(sel.value || '').trim() : '';
+  if (!next || next === selectedBatchId) {
+    if (sel && selectedBatchId) sel.value = selectedBatchId;
+    return;
+  }
+  if (labelReady()) {
+    if (sel) sel.value = selectedBatchId;
+    showBatchSwitchStatus(BATCH_SWITCH_LOCK_MSG);
+    return;
+  }
+  switchingBatch = true;
+  try {
+    saveSelectedBatchId(next);
+    syncBatchQuery();
+    clearLastSlip();
+    resetTransientUiForBatchSwitch();
+    const d = await apiPost({ action: 'state', station_id: STATION });
+    applyPayload(d);
+    setSync('live');
+    renderCounts();
+    show('ready');
+    syncDesktopQueue();
+    const scanEl = $('isbn-input');
+    if (scanEl && !scanEl.disabled) focusNoScroll(scanEl);
+  } catch (e) {
+    setSync('err');
+    if (sel && selectedBatchId) sel.value = selectedBatchId;
+    showBatchSwitchStatus((e && e.message) || 'Could not switch batches.');
+  } finally {
+    switchingBatch = false;
+  }
 }
 function renderCounts() {
   if (!state) return;
@@ -1922,10 +2206,10 @@ async function handleConflict(err, where) {
   syncScreenFromState(captureUi());
 }
 async function refreshState(silent) {
-  if (busy || drainingScans) return;
+  if (busy || drainingScans || switchingBatch) return;
   const ui = captureUi();
   try {
-    const d = silent ? await apiPost({ action: 'state', station_id: STATION }) : await apiGet();
+    const d = await apiPost({ action: 'state', station_id: STATION });
     applyPayload(d);
     setSync('live');
     if (!silent) {
@@ -2301,6 +2585,11 @@ function openReset() {
   $('reset-input').value = '';
   $('reset-msg').textContent = '';
   $('btn-reset-confirm').disabled = true;
+  const copy = $('reset-copy');
+  if (copy) {
+    const id = selectedBatchId || 'this batch';
+    copy.innerHTML = 'This resets ONLY batch <b>' + esc(id) + '</b>. Other batches are not changed. Type <b>RESET</b> to confirm. Production FINDER is not changed.';
+  }
   $('reset-overlay').classList.remove('hidden');
   setTimeout(() => $('reset-input').focus(), 40);
 }
@@ -2353,10 +2642,10 @@ function missingReportLines(order) {
 }
 function missingReportMailto(missing) {
   const to = 'karina@bks4less.com,kristofer.alykohin@gmail.com';
-  const subject = 'FINDER Missing Books Report — ' + BATCH_IDS;
+  const subject = batchChromeLabel();
   const parts = [
     'FINDER Missing Books Report',
-    BATCH_IDS,
+    selectedBatchId || '',
     ''
   ];
   missing.forEach((order) => {
@@ -2659,7 +2948,7 @@ function parkedMissingCsv(rows) {
 function parkedReportFilename(date) {
   const d = date || new Date();
   const p = (n) => String(n).padStart(2, '0');
-  return 'finder-parked-missing-books-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.csv';
+  return 'finder-missing-books-' + (selectedBatchId || 'batch') + '-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.csv';
 }
 function downloadParkedMissingReport() {
   const summary = parkedMissingSummary();
@@ -2702,7 +2991,7 @@ function parkedPickListDocument(summary) {
     '</style></head><body>' +
     '<div class="toolbar"><button type="button" onclick="window.print()">Print</button><button type="button" class="secondary" onclick="window.close()">Close</button></div>' +
     '<h1>Missing Books Pick List</h1>' +
-    '<p class="meta">Parked orders only · ' + esc(stamp) + ' · ' + esc(summary.text) + '</p>' +
+    '<p class="meta">Batch ' + esc(selectedBatchId || '') + ' · Parked orders only · ' + esc(stamp) + ' · ' + esc(summary.text) + '</p>' +
     '<p class="note">Sorted by bin location so you can walk the aisles in order. Blank locations are last.</p>' +
     '<table><thead><tr><th>Bin Location</th><th>SKU</th><th>Title</th><th class="qty">Qty Missing</th><th>Parked Orders</th><th>Ship Bins</th></tr></thead><tbody>' +
     body + '</tbody></table></body></html>';
@@ -3822,6 +4111,7 @@ function bind() {
   $('btn-end-session').onclick = () => endSession();
   $('btn-download-missing-books').onclick = () => downloadParkedMissingReport();
   $('btn-print-pick-list').onclick = () => printParkedPickList();
+  if ($('batch-select')) $('batch-select').addEventListener('change', () => { onBatchSelectChange(); });
   $('btn-reset').onclick = () => openReset();
   $('btn-reset-cancel').onclick = () => closeReset();
   $('btn-reset-confirm').onclick = () => confirmReset();
@@ -3969,7 +4259,7 @@ function bind() {
 }
 async function boot() {
   renderStationPill();
-  renderBatchBanner();
+  renderBatchChrome();
   renderAutoPrintToggle();
   renderReprintLast();
   renderReprintModalBtn();
