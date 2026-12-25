@@ -2029,19 +2029,23 @@ function renderBatchChrome() {
   if (document.title !== label) document.title = label;
   syncBatchQuery();
 }
+function batchCompletedByShopify(batch) {
+  return String((batch && batch.label) || '').toLowerCase().includes('completed by shopify');
+}
 function batchOptionLabel(batch) {
   const id = String((batch && batch.batch_id) || '');
   const total = Number(batch && batch.total) || 0;
   const shipped = Number(batch && batch.shipped) || 0;
   const completed = String((batch && batch.status) || '') === 'completed';
-  return id + ' · ' + total + ' orders (' + shipped + '/' + total + ' shipped' + (completed ? ' · Done' : '') + ')';
+  const shopifyDone = batchCompletedByShopify(batch);
+  return id + ' · ' + total + ' orders (' + shipped + '/' + total + ' shipped' + (completed ? ' · Done' : '') + (shopifyDone ? ' · completed by Shopify' : '') + ')';
 }
 function renderBatchSelect() {
   const sel = $('batch-select');
   if (!sel) return;
   const list = Array.isArray(liveBatches) ? liveBatches : [];
   const focused = document.activeElement === sel;
-  const sig = list.map((b) => [b.batch_id, b.status, b.total, b.shipped].join(':')).join('|') + '#' + (selectedBatchId || '');
+  const sig = list.map((b) => [b.batch_id, b.status, b.total, b.shipped, b.label].join(':')).join('|') + '#' + (selectedBatchId || '');
   if (sel.dataset.sig === sig && (!selectedBatchId || sel.value === selectedBatchId)) return;
   const currentValues = Array.from(sel.options).map((o) => o.value).join('|');
   const nextValues = list.map((b) => String(b.batch_id || '')).join('|');
