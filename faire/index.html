@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f5c400">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f5c400'/%3E%3C/svg%3E">
+  <title>FINDER · Faire Packing</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #eef0f3; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2530; }
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
+    .banner {
+      flex: none; background: #f5c400; color: #1a1200;
+      border-bottom: 4px solid #8a1f11; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .banner-text { font-weight: 900; font-size: clamp(14px, 2.6vw, 18px); letter-spacing: .01em; line-height: 1.25; }
+    .hdr {
+      flex: none; background: #1e3a5c; color: #fff; min-height: 56px; display: flex; align-items: center;
+      padding: 10px 14px; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .hdr .brand { font-weight: 800; font-size: clamp(14px, 3vw, 18px); letter-spacing: .02em; line-height: 1.2; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .station-pill {
+      display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #1e3a5c;
+      border: 0; border-radius: 999px; padding: 6px 10px; font-weight: 800; font-size: 13px; min-height: 36px;
+    }
+    .station-pill .sid { font-weight: 700; opacity: .7; font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #8a93a1; display: inline-block; }
+    .sync-dot.live { background: #3dcc7a; }
+    .sync-dot.err { background: #e25b4c; }
+    .hdr .wait { font-size: 13px; font-weight: 700; background: #2a4a6e; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+    .tabstrip { flex: none; display: flex; gap: 6px; padding: 8px; background: #d9dee6; overflow-x: auto; flex-wrap: wrap; }
+    .tabstrip button {
+      flex: 1 1 120px; min-width: 110px; min-height: 52px; border: 1.5px solid #1e3a5c; background: #fff;
+      color: #1e3a5c; border-radius: 8px; font-weight: 800; font-size: 15px; cursor: pointer; padding: 8px 10px;
+    }
+    .tabstrip button .n { display: block; font-size: 18px; color: inherit; }
+    .tabstrip button.on { background: #1e3a5c; color: #fff; }
+    .main { flex: 1; padding: 12px 14px 24px; }
+    .scan-bar {
+      background: #fff; border: 1.5px solid #1e3a5c; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .layout { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 12px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    .panel {
+      background: #fff; border-radius: 12px; border: 1.5px solid #1e3a5c;
+      box-shadow: 0 2px 8px rgba(30,58,92,.08); padding: 14px;
+    }
+    .panel h2 { font-size: 20px; color: #1e3a5c; margin-bottom: 8px; }
+    .counter {
+      width: 132px; height: 132px; border: 3px solid #1e3a5c; border-radius: 12px; background: #f7f9fc;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      margin-bottom: 12px; padding: 8px;
+    }
+    .counter .big { font-size: 28px; font-weight: 900; color: #1e3a5c; line-height: 1; }
+    .counter .lbl { font-size: 12px; font-weight: 800; color: #5a6575; margin-top: 4px; }
+    .counter .split { display: flex; gap: 10px; margin-top: 8px; }
+    .counter .split div { min-width: 48px; }
+    .scan-hint {
+      text-align: center; font-size: 14px; font-weight: 700; color: #b8791a; background: #fcf1dc;
+      border: 1px solid #e2c48a; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px;
+    }
+    label.isbn-label { display: block; font-size: 12px; font-weight: 700; color: #5a6575; margin-bottom: 6px; }
+    .scanrow { display: flex; gap: 8px; margin-bottom: 8px; align-items: stretch; }
+    .scanfield { position: relative; flex: 1; min-width: 0; display: flex; }
+    #scan-input {
+      width: 100%; font-size: 20px; padding: 12px 36px 12px 12px; border: 2px solid #1e3a5c; border-radius: 10px;
+      font-family: ui-monospace, Menlo, Consolas, monospace; text-align: center; letter-spacing: .04em; min-height: 52px;
+    }
+    #scan-input:focus { outline: 3px solid #fcf1dc; border-color: #b8791a; }
+    .scan-clear {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent;
+      color: #8a93a1; font-size: 16px; font-weight: 800; cursor: pointer; display: none;
+      align-items: center; justify-content: center;
+    }
+    .scanfield.has-text .scan-clear { display: inline-flex; }
+    .btn {
+      min-height: 44px; text-align: center; padding: 12px 14px; border-radius: 8px; font-weight: 800;
+      font-size: 15px; border: 1.5px solid #1e3a5c; background: #fff; color: #1e3a5c; cursor: pointer;
+    }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn.primary { background: #1e3a5c; color: #fff; }
+    .btn.go { background: #2f6b4a; border-color: #2f6b4a; color: #fff; width: 100%; font-size: 18px; padding: 16px 14px; }
+    .btn.danger { border-color: #9a3a3a; color: #9a3a3a; }
+    .btn.warn { background: #b8791a; border-color: #b8791a; color: #fff; }
+    .btn.small { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+    .status-msg { min-height: 1.2em; font-size: 14px; font-weight: 700; color: #9a3a3a; margin-top: 8px; }
+    .status-msg.ok { color: #1f8a4c; }
+    .warn {
+      display: none; background: #9a3a3a; color: #fff; font-weight: 800; text-align: center;
+      padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 16px;
+    }
+    .warn.show { display: block; }
+    .batch-group { margin-bottom: 14px; }
+    .batch-label {
+      font-weight: 900; font-size: 14px; color: #1e3a5c; background: #e4e8ee; border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 8px;
+    }
+    .order-row {
+      display: flex; justify-content: space-between; gap: 10px; align-items: center;
+      width: 100%; text-align: left; background: #fff; border: 1.5px solid #1e3a5c; border-radius: 10px;
+      padding: 12px; margin-bottom: 8px; cursor: pointer; min-height: 64px;
+    }
+    .order-row:hover, .order-row.on { background: #f4f7fb; }
+    .order-row .num { font-weight: 900; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; color: #1e3a5c; }
+    .order-row .meta { font-size: 13px; font-weight: 700; color: #5a6575; margin-top: 3px; }
+    .pill {
+      display: inline-block; font-size: 12px; font-weight: 900; letter-spacing: .03em;
+      padding: 4px 8px; border-radius: 999px; color: #fff; background: #5a6575; white-space: nowrap;
+    }
+    .pill.waiting { background: #5a6575; }
+    .pill.packing { background: #1e3a5c; }
+    .pill.ready { background: #b8791a; color: #1a1200; }
+    .pill.shipped { background: #1f8a4c; }
+    .empty { color: #5a6575; font-weight: 700; padding: 16px 4px; }
+    .mhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .orderno { font-size: clamp(22px, 4vw, 28px); font-weight: 900; font-family: ui-monospace, Menlo, Consolas, monospace; color: #1e3a5c; }
+    .order-meta { font-size: 14px; font-weight: 700; color: #5a6575; margin-top: 4px; }
+    .progress { font-size: clamp(20px, 4vw, 28px); font-weight: 800; color: #1e3a5c; }
+    .progress.complete { color: #2f6b4a; }
+    .lines { display: flex; flex-direction: column; gap: 8px; max-height: min(52vh, 560px); overflow-y: auto; margin: 10px 0; }
+    .line {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px;
+      border: 2px solid #c9ced6; border-radius: 10px; background: #f3f4f6;
+    }
+    .line.partial { border-color: #b8791a; background: #fcf1dc; }
+    .line.ok { border-color: #2f6b4a; background: #eef8f1; }
+    .line.flash { outline: 3px solid #1e3a5c; }
+    .cover-thumb, .cover-placeholder {
+      width: 64px; height: 88px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px;
+      border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0;
+    }
+    .cover-thumb { display: block; cursor: zoom-in; }
+    .cover-placeholder {
+      display: flex; align-items: center; justify-content: center; color: #8a93a1;
+      font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; text-align: center;
+    }
+    .line-title { font-weight: 800; font-size: 14px; line-height: 1.3; }
+    .line-sku { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; color: #3d4654; margin-top: 3px; }
+    .line-bin {
+      display: inline-block; font-size: 12px; font-weight: 900; padding: 3px 8px; border-radius: 999px;
+      color: #1a1200; background: #f5c400; border: 1.5px solid #1e3a5c; margin-top: 6px;
+    }
+    .line-qty { font-weight: 900; font-size: 18px; margin-top: 6px; color: #1e3a5c; }
+    .box-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+    .box-actions .btn { flex: 1 1 180px; }
+    .boxes { display: flex; flex-direction: column; gap: 10px; }
+    .box-card {
+      border: 2px solid #c9ced6; border-radius: 12px; padding: 12px; background: #f7f9fc; cursor: pointer;
+    }
+    .box-card.current { border-color: #1e3a5c; background: #eef4fb; box-shadow: 0 0 0 3px #f5c400; }
+    .box-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .box-title { font-weight: 900; font-size: 18px; color: #1e3a5c; }
+    .box-dims { font-size: 13px; font-weight: 700; color: #5a6575; }
+    .weight-row { display: flex; gap: 8px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+    .weight-row label { font-weight: 800; font-size: 14px; color: #1e3a5c; }
+    .weight-row input {
+      width: 110px; min-height: 44px; font-size: 18px; font-weight: 800; text-align: center;
+      border: 2px solid #1e3a5c; border-radius: 8px; padding: 6px 8px;
+    }
+    .box-item {
+      display: flex; justify-content: space-between; gap: 8px; align-items: center;
+      padding: 8px; border: 1px solid #d0d5dd; border-radius: 8px; background: #fff; margin-top: 6px;
+    }
+    .box-item .t { font-weight: 800; font-size: 13px; }
+    .box-item .s { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #5a6575; }
+    .box-item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .size-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .ready-miss { background: #fff8ea; border: 1.5px solid #e2c48a; border-radius: 8px; padding: 10px; margin: 10px 0; font-weight: 700; color: #6b4a10; }
+    .ready-card { border: 2px solid #1e3a5c; border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #fff; }
+    .ready-card h3 { font-size: 20px; color: #1e3a5c; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .ready-boxes { margin: 10px 0; }
+    .ready-box { padding: 8px 0; border-bottom: 1px solid #e4e7ec; font-weight: 700; }
+    .ready-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .ready-actions .btn { flex: 1 1 160px; }
+    .search {
+      width: 100%; min-height: 48px; font-size: 18px; padding: 10px 12px; border: 2px solid #1e3a5c;
+      border-radius: 10px; font-weight: 800; margin-bottom: 12px;
+    }
+    .hidden { display: none !important; }
+    .overlay {
+      position: fixed; inset: 0; z-index: 70; background: rgba(12, 16, 24, .72);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .overlay.hidden { display: none !important; }
+    .modal {
+      background: #fff; width: min(640px, 100%); border-radius: 14px; padding: 18px;
+      border: 3px solid #1e3a5c; box-shadow: 0 16px 48px rgba(0,0,0,.35);
+    }
+    .modal h2 { font-size: 22px; color: #1e3a5c; margin-bottom: 8px; }
+    .modal p { font-size: 15px; color: #3d4654; line-height: 1.45; margin-bottom: 12px; }
+    .modal .box-actions .btn { min-height: 56px; font-size: 16px; }
+    .lightbox-card {
+      background: #fff; width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto;
+      border-radius: 14px; padding: 16px; text-align: center;
+    }
+    #lightbox-img { display: block; margin: 0 auto 12px; max-width: 100%; max-height: min(62vh, 560px); object-fit: contain; }
+    .busy-chip { display: none; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: #1e3a5c; margin: 6px 0; }
+    body.is-busy .busy-chip { display: flex; }
+    .spin { width: 16px; height: 16px; border: 2.5px solid #c9ced6; border-top-color: #1e3a5c; border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .hint { font-size: 13px; color: #5a6575; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <div class="banner-text">FINDER · FAIRE WHOLESALE PACKING</div>
+  </div>
+  <div class="hdr">
+    <div class="brand">FINDER FOR BKS4LESS · FAIRE</div>
+    <div class="hdr-right">
+      <div class="station-pill">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span>This station</span>
+        <span class="sid" id="station-id-label"></span>
+      </div>
+      <div class="wait" id="hdr-counts">Connecting…</div>
+    </div>
+  </div>
+  <div class="tabstrip" role="tablist">
+    <button type="button" class="tab on" data-tab="singles" id="tab-singles">Singles <span class="n" id="n-singles">0</span></button>
+    <button type="button" class="tab" data-tab="multis" id="tab-multis">Multis <span class="n" id="n-multis">0</span></button>
+    <button type="button" class="tab" data-tab="ready" id="tab-ready">Ready for Shipment <span class="n" id="n-ready">0</span></button>
+    <button type="button" class="tab" data-tab="shipped" id="tab-shipped">Shipped <span class="n" id="n-shipped">0</span></button>
+  </div>
+  <div class="main">
+    <div id="view-pack">
+      <div class="scan-bar">
+        <div class="scan-hint" id="scan-hint">Scan a book. FINDER opens the oldest open order that needs it.</div>
+        <label class="isbn-label" for="scan-input">ISBN</label>
+        <div class="scanrow">
+          <div class="scanfield" id="scanfield">
+            <input id="scan-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan ISBN · Enter">
+            <button type="button" class="scan-clear" id="btn-clear-scan" aria-label="Clear ISBN">✕</button>
+          </div>
+        </div>
+        <div class="busy-chip"><span class="spin"></span> Working…</div>
+        <div class="status-msg" id="scan-msg" role="status"></div>
+      </div>
+      <div class="layout">
+        <div class="panel" id="list-panel">
+          <div class="counter" id="section-counter">
+            <div class="split">
+              <div><div class="big" id="count-batches">0</div><div class="lbl">Batches</div></div>
+              <div><div class="big" id="count-orders">0</div><div class="lbl">Orders</div></div>
+            </div>
+          </div>
+          <h2 id="section-title">Multis</h2>
+          <div id="order-list"></div>
+        </div>
+        <div class="panel" id="order-panel">
+          <div id="order-empty" class="empty">Scan a book or tap an order to start packing.</div>
+          <div id="order-view" class="hidden">
+            <div class="top-actions">
+              <button type="button" class="btn" id="btn-close-order">Back to order list</button>
+            </div>
+            <div class="warn" id="order-warn" role="alert"></div>
+            <div class="mhead">
+              <div>
+                <div class="orderno" id="order-number"></div>
+                <div class="order-meta" id="order-meta"></div>
+              </div>
+              <div class="progress" id="order-progress">0 / 0</div>
+            </div>
+            <div class="lines" id="order-lines"></div>
+            <h2>Boxes</h2>
+            <div class="box-actions" id="box-size-actions">
+              <button type="button" class="btn primary" data-add-size="large">Add Large box (15.5 x 12 x 9 in)</button>
+              <button type="button" class="btn primary" data-add-size="medium">Add Medium box (13.5 x 10.5 x 9 in)</button>
+              <button type="button" class="btn primary" data-add-size="small">Add Small box (11.5 x 9.5 x 7 in)</button>
+            </div>
+            <div class="boxes" id="box-list"></div>
+            <div class="ready-miss" id="ready-miss"></div>
+            <button type="button" class="btn go" id="btn-mark-ready">Move to Ready for Shipment</button>
+            <div class="status-msg" id="order-msg" role="status"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="view-ready" class="hidden">
+      <div class="panel">
+        <h2>Ready for Shipment</h2>
+        <p class="hint">Copy the box details into Faire, then mark the order as shipped.</p>
+        <div id="ready-list"></div>
+      </div>
+    </div>
+    <div id="view-shipped" class="hidden">
+      <div class="panel">
+        <h2>Shipped</h2>
+        <input class="search" id="shipped-search" type="search" placeholder="Search by order #" autocomplete="off">
+        <div id="shipped-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="box-prompt">
+    <div class="modal">
+      <h2>Pick a box first</h2>
+      <p id="box-prompt-text">This order has no box yet. Choose a box size, then FINDER will put the scanned book in it.</p>
+      <div class="box-actions">
+        <button type="button" class="btn primary" data-prompt-size="large">Add Large box (15.5 x 12 x 9 in)</button>
+        <button type="button" class="btn primary" data-prompt-size="medium">Add Medium box (13.5 x 10.5 x 9 in)</button>
+        <button type="button" class="btn primary" data-prompt-size="small">Add Small box (11.5 x 9.5 x 7 in)</button>
+        <button type="button" class="btn" id="btn-box-prompt-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="cover-lightbox">
+    <div class="lightbox-card">
+      <img id="lightbox-img" alt="Book cover">
+      <div id="lightbox-title" style="font-size:18px;font-weight:800;color:#1e3a5c;margin-bottom:6px;"></div>
+      <div id="lightbox-sku" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#5a6575;margin-bottom:12px;"></div>
+      <button type="button" class="btn primary" id="btn-lightbox-close">Close</button>
+    </div>
+  </div>
+
+<script>
+'use strict';
+const API = 'https://hxcbcreqkfwntzyxeuuq.supabase.co/functions/v1/faire-api';
+const STATION_KEY = 'finder_faire_station_id';
+const POLL_MS = 20000;
+const BOX_INFO = {
+  large: { label: 'Large', dims: '15.5 x 12 x 9 in' },
+  medium: { label: 'Medium', dims: '13.5 x 10.5 x 9 in' },
+  small: { label: 'Small', dims: '11.5 x 9.5 x 7 in' }
+};
+const SKU_IMAGES = {
+  "9781648333125": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333125_1.png?v=1709136055",
+  "9781648333330": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333330_1.png?v=1709136060",
+  "9781648333606": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648333606_1.png?v=1668793798",
+  "9781648337048": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337048.jpg?v=1781644053",
+  "9781648337093": "https://cdn.shopify.com/s/files/1/0631/1837/7132/products/9781648337093_1.png?v=1709136388",
+  "9781648337147": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337147_1_2e0bf019-c6e6-41e1-bd3a-2cb2a7fa4089.png?v=1714399469",
+  "9781648337154": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337154_1_afe11906-ef58-4a12-b351-2e56f0a023df.png?v=1713306823",
+  "9781648337161": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337161.jpg?v=1781192274",
+  "9781648337192": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337192cvr.png?v=1781631630",
+  "9781648337246": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337246.png?v=1781627146",
+  "9781648337260": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337260.jpg?v=1781619485",
+  "9781648337314": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture5.png?v=1731084685",
+  "9781648337338": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture26.png?v=1731088102",
+  "9781648337352": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/JaneEyre2.png?v=1731342257",
+  "9781648337376": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture36.png?v=1731103186",
+  "9781648337437": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337437.png?v=1781122586",
+  "9781648337444": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Picture58.png?v=1731109846",
+  "9781648337468": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337468.MAIN.png?v=1775256808",
+  "9781648337505": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/philosoper.png?v=1735845318",
+  "9781648337536": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337536.MAIN.png?v=1775254707",
+  "9781648337598": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Northanger_front.png?v=1735323815",
+  "9781648337611": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/FarewellToArms_Cover_front.png?v=1739991676",
+  "9781648337642": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/macbeth_fornt.png?v=1736800117",
+  "9781648337659": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/agatha_front.png?v=1735834550",
+  "9781648337666": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337666.MAIN.png?v=1775255109",
+  "9781648337673": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337673.png?v=1781625289",
+  "9781648337697": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337697.jpg?v=1781215151",
+  "9781648337741": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337741.jpg?v=1781214801",
+  "9781648337765": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337765.jpg?v=1781795531",
+  "9781648337796": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_daec94b1-6310-4f79-8e96-9a94487928eb.jpg?v=1752605121",
+  "9781648337802": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337802.png?v=1781630503",
+  "9781648337819": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_7bcf4c18-cb74-4ebd-890f-12386fbec81b.jpg?v=1752611937",
+  "9781648337833": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337833.png?v=1781630800",
+  "9781648337888": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337888.MAIN.png?v=1775255707",
+  "9781648337895": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648337895.MAIN.png?v=1775255795",
+  "9781648338007": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338007.jpg?v=1778605595",
+  "9781648338021": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338021.PT02.jpg?v=1735323997",
+  "9781648338038": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338038.PT02.jpg?v=1735323905",
+  "9781648338045": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338045.jpg?v=1778620892",
+  "9781648338052": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338052.png?v=1781213995",
+  "9781648338069": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338069_COVER2.png?v=1777324880",
+  "9781648338076": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338076.jpg?v=1778605502",
+  "9781648338083": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338083.jpg?v=1778604387",
+  "9781648338090": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338090.jpg?v=1778605743",
+  "9781648338106": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338106.png?v=1781021999",
+  "9781648338113": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338113_cover.jpg?v=1781021725",
+  "9781648338137": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338137_front.jpg?v=1781023664",
+  "9781648338144": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338144_front.jpg?v=1781023378",
+  "9781648338151": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338151.jpg?v=1781023622",
+  "9781648338168": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338168.png?v=1781023165",
+  "9781648338175": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338175.jpg?v=1778604515",
+  "9781648338182": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338182_f.jpg?v=1781032865",
+  "9781648338205": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/97816483382052.jpg?v=1778605859",
+  "9781648338212": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338212_c.jpg?v=1781032711",
+  "9781648338229": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338229_FRONT_1.png?v=1777916555",
+  "9781648338236": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338236_c.jpg?v=1781032286",
+  "9781648338243": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338243.png?v=1781106735",
+  "9781648338250": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338250_337b8854-bc09-4faa-8913-aef69fe5b746.jpg?v=1781106935",
+  "9781648338267": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338267_3babfd17-120c-46e2-854d-e34ba7e4da5b.jpg?v=1781107026",
+  "9781648338274": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338274.jpg?v=1781038820",
+  "9781648338281": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338281_2024ac6f-ed59-4857-ad3b-195dfcb32763.jpg?v=1781106866",
+  "9781648338298": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338298_Mockup.jpg?v=1777327427",
+  "9781648338304": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/pooh.png?v=1780670669",
+  "9781648338311": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338311c.jpg?v=1781032555",
+  "9781648338328": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338328.jpg?v=1781107138",
+  "9781648338342": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338342cover.jpg?v=1781023856",
+  "9781648338359": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338359.jpg?v=1781107307",
+  "9781648338366": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338366.jpg?v=1781107988",
+  "9781648338373": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338373.jpg?v=1781107853",
+  "9781648338397": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338397_FRONT.png?v=1778075700",
+  "9781648338403": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338403.jpg?v=1778619661",
+  "9781648338427": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338427.jpg?v=1781024443",
+  "9781648338434": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338434_FRONT.png?v=1778075856",
+  "9781648338458": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338458_FRONT.png?v=1778076062",
+  "9781648338465": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338465_FRONT_1.png?v=1777916773",
+  "9781648338472": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/AUN44l7Q.png?v=1785162683",
+  "9781648338496": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338496_FRONT.png?v=1778078687",
+  "9781648338519": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338519_FRONT_1.png?v=1777916896",
+  "9781648338526": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648338526_FRONT_1.png?v=1777917084",
+  "9781648338540": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_8d9bd918-c13a-4e6f-a588-70a4b2651543.jpg?v=1790779205",
+  "9781648338557": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture.gif?v=1790778454",
+  "9781648338649": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_0a02f747-1ae1-4474-b175-35782b8ef65f.jpg?v=1792015730",
+  "9781648339042": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339042_FRONT.png?v=1775402638",
+  "9781648339066": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339066_FRONT.png?v=1775402386",
+  "9781648339073": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339073_FRONT.png?v=1775401782",
+  "9781648339080": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/7.jpg?v=1749762422",
+  "9781648339103": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/sardines_front.png?v=1745860170",
+  "9781648339202": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/SherlockColor_Cover_front.png?v=1740414550",
+  "9781648339219": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/JaneAusten_Cover_front.png?v=1740416603",
+  "9781648339585": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339585_FRONT_9a189f7a-ad38-4d67-b59e-5238406d7ab7.png?v=1777485794",
+  "9781648339677": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339677.PT03_55c10c62-4a9a-4465-b913-09f78b0d476e.png?v=1775257355",
+  "9781648339745": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339745_FRONT.png?v=1781017848",
+  "9781648339752": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9781648339752_FRONT.png?v=1781018140",
+  "9798898310011": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310011.MAIN.png?v=1775256000",
+  "9798898310035": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_ed6cc5bb-855a-4999-b2d2-16551b3cd935.jpg?v=1764885708",
+  "9798898310059": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_ac73db21-baa0-454b-85a6-f0014f0cb0d0.jpg?v=1764888666",
+  "9798898310097": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_f3072ebf-ef6b-4088-a560-f870ae1d6230.jpg?v=1773237184",
+  "9798898310158": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310158_FRONT.png?v=1778002248",
+  "9798898310165": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310165.png?v=1785159697",
+  "9798898310172": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310172_FRONT.png?v=1778003013",
+  "9798898310189": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310189_FRONT.png?v=1778003283",
+  "9798898310196": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_c349d287-8f40-4909-80a3-8f3566837eec.jpg?v=1764884794",
+  "9798898310219": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/hardfront.jpg?v=1765920315",
+  "9798898310240": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_7cc40f79-63bb-4ccf-944c-bfe3c2f2ffa8.jpg?v=1769695598",
+  "9798898310264": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310264_FRONT.png?v=1777999809",
+  "9798898310301": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310301_front.jpg?v=1779297683",
+  "9798898310417": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310417cover.png?v=1779293770",
+  "9798898310462": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898310462_cover.jpg?v=1780410050",
+  "9798898312008": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_2a23731d-f1e3-410d-82dc-eee6909bee3e.jpg?v=1761760819",
+  "9798898312015": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_5d9d566b-c85e-4f95-8b39-dbf267db2b91.jpg?v=1761760703",
+  "9798898312022": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_a5db0f0c-2d32-448e-a2fb-17c67c6d343b.jpg?v=1761760605",
+  "9798898312039": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_5ef38c91-4502-4256-946c-09f128dceba0.jpg?v=1761760482",
+  "9798898312046": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_389595ce-fc89-4c39-a39e-e0c958ce4d86.jpg?v=1761760158",
+  "9798898312053": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/8_10abf01d-13e4-46c7-b10d-249f420277bf.jpg?v=1765922124",
+  "9798898312060": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/1_508867a7-5af4-4f7e-9f76-4396bdea9bbb.jpg?v=1774630551",
+  "9798898312077": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_ab38af3f-7e28-468c-9000-dc905d4bb6db.jpg?v=1761760935",
+  "9798898312084": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_915cf956-6f87-49d6-80b3-0e3cc05b47d7.jpg?v=1761761316",
+  "9798898312091": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_dc47126f-f47d-449f-83e5-f9dee9306490.jpg?v=1761761260",
+  "9798898312107": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_46887d56-8ca3-48ef-b3fd-1fb8c93eb968.jpg?v=1762878197",
+  "9798898312114": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_9c2fb02f-4fc1-4a39-9b56-fae23713b16f.jpg?v=1762878318",
+  "9798898312121": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_a1e00d81-c06e-4158-9153-d6cf657c317b.jpg?v=1762878390",
+  "9798898312138": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_b887fad0-f459-4547-8e63-8798ecc29282.jpg?v=1762878477",
+  "9798898312145": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_321b069e-0de6-4fe8-ac73-3d39033fdb90.jpg?v=1762878623",
+  "9798898312152": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_3d8a95ee-b56e-4ec0-994d-4032434ec938.jpg?v=1762878994",
+  "9798898312169": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_ca6f2806-6746-4c17-9679-070c52312e26.jpg?v=1762879350",
+  "9798898312176": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_544dce41-8558-4f12-89d5-e9a09ba2b16a.jpg?v=1762879478",
+  "9798898312190": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Capture_7571daa7-1407-4f3a-a0f4-a2d0e033d991.jpg?v=1762879751",
+  "9798898313005": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313005_FRONT.png?v=1778078815",
+  "9798898313012": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313012_FRONT.png?v=1778079708",
+  "9798898313029": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313029_FRONT.png?v=1778079365",
+  "9798898313036": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/11_37f55f97-0a35-463b-b133-964a12af76d9.jpg?v=1766501497",
+  "9798898313043": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313043_FRONT.png?v=1778079896",
+  "9798898313067": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898313067.jpg?v=1778080915",
+  "9798898313074": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/Tarzanbookcoverswithjungleillustrations.png?v=1776203415",
+  "9798898314064": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898314064_cover.png?v=1780584939",
+  "9798898314118": "https://cdn.shopify.com/s/files/1/0631/1837/7132/files/9798898314118FRONT.png?v=1777499648"
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = (r) => String(r || '').trim().toUpperCase().replace(/[^0-9X]/g, '');
+
+function loadStationId() {
+  try {
+    const saved = localStorage.getItem(STATION_KEY);
+    if (saved && String(saved).trim()) return String(saved).trim();
+  } catch (_) {}
+  const id = 'FS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  try { localStorage.setItem(STATION_KEY, id); } catch (_) {}
+  return id;
+}
+
+const STATION = loadStationId();
+$('station-id-label').textContent = STATION;
+
+let tab = 'multis';
+let summary = null;
+let sectionOrders = [];
+let readyOrders = [];
+let shippedOrders = [];
+let openOrder = null;
+let currentBoxId = null;
+let pendingSku = null;
+let busy = false;
+let scanQueue = [];
+let draining = false;
+let pollTimer = 0;
+let shippedQuery = '';
+let lastFlashSku = '';
+
+function lookupSkuImage(sku) {
+  const trimmed = String(sku || '').trim();
+  return (trimmed && SKU_IMAGES[trimmed]) ? SKU_IMAGES[trimmed] : '';
+}
+function getSkuImageUrl(sku, width) {
+  const url = lookupSkuImage(sku);
+  if (!url) return '';
+  if (width == null || width === '') return url;
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'width=' + width;
+}
+function coverHtml(sku, title) {
+  const thumb = getSkuImageUrl(sku, 240);
+  if (!thumb) return '<div class="cover-placeholder" aria-hidden="true">No cover</div>';
+  return '<img class="cover-thumb" src="' + esc(thumb) + '" alt="' + esc(title || 'Book cover') + '" data-cover-sku="' + esc(sku) + '" data-cover-title="' + esc(title || '') + '">';
+}
+function setSync(state) {
+  const dot = $('sync-dot');
+  dot.classList.toggle('live', state === 'live');
+  dot.classList.toggle('err', state === 'err');
+}
+function setBusy(on) {
+  busy = !!on;
+  document.body.classList.toggle('is-busy', busy);
+}
+function focusScan() {
+  if (tab !== 'singles' && tab !== 'multis') return;
+  if (!$('box-prompt').classList.contains('hidden')) return;
+  if (!$('cover-lightbox').classList.contains('hidden')) return;
+  const el = $('scan-input');
+  if (!el) return;
+  try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (__) {} }
+}
+function setScanMsg(text, ok) {
+  const el = $('scan-msg');
+  el.textContent = text || '';
+  el.classList.toggle('ok', !!ok);
+}
+function setOrderMsg(text, ok) {
+  const el = $('order-msg');
+  el.textContent = text || '';
+  el.classList.toggle('ok', !!ok);
+}
+function warn(text) {
+  const el = $('order-warn');
+  if (!text) { el.classList.remove('show'); el.textContent = ''; return; }
+  el.textContent = text;
+  el.classList.add('show');
+}
+function plainError(code, extra) {
+  const map = {
+    unknown_action: 'FINDER did not understand that request.',
+    missing_order_number: 'Order number is missing.',
+    missing_sku: 'Scan a book ISBN first.',
+    invalid_box_id: 'That box could not be found.',
+    invalid_box_size: 'Pick Large, Medium, or Small.',
+    invalid_weight: 'Enter a weight in pounds greater than 0.',
+    invalid_qty: 'That quantity is not valid.',
+    order_not_found: 'That order was not found.',
+    box_not_found: 'That box was not found.',
+    order_not_editable: 'This order cannot be edited right now.',
+    order_not_ready: 'This order is not ready for shipment yet.',
+    already_ready: 'This order is already ready for shipment.',
+    already_shipped: 'This order is already shipped.',
+    sku_not_in_order: 'This book is not in this order. Put it aside.',
+    overpack: 'This book is already fully packed for this order.',
+    item_not_in_box: 'That book is not in this box.',
+    qty_exceeds_box_item: 'That box does not have that many copies.',
+    same_box: 'Pick a different box to move the book.',
+    boxes_different_orders: 'Those boxes belong to different orders.',
+    box_not_empty: 'Take the books out of this box before deleting it.',
+    no_boxes: 'Add at least one box.',
+    empty_boxes: 'Remove empty boxes, or put books in them.',
+    missing_box_weights: 'Every box needs a weight in pounds.',
+    unpacked_items: 'Some books are not in a box yet.',
+    method_not_allowed: 'That action is not allowed.',
+    missing_server_config: 'The packing server is not set up.',
+    internal_error: 'The packing server had a problem. Try again.'
+  };
+  let msg = map[code] || ('Could not finish that step' + (code ? ' (' + code + ')' : '') + '.');
+  if (code === 'overpack' && extra && extra.remaining_qty != null) {
+    msg = extra.remaining_qty > 0
+      ? ('Only ' + extra.remaining_qty + ' more of this book can go in a box.')
+      : 'This book is already fully packed for this order.';
+  }
+  return msg;
+}
+function blockerText(order) {
+  if (!order) return '';
+  const bits = [];
+  const blockers = order.ready_blockers || [];
+  const unpacked = (order.lines || []).reduce((s, l) => s + Math.max(0, Number(l.remaining_qty) || 0), 0);
+  if (blockers.indexOf('no_boxes') >= 0 || !(order.boxes || []).length) bits.push('Add at least one box.');
+  if (unpacked > 0 || blockers.indexOf('unpacked_items') >= 0) {
+    bits.push(unpacked + ' book' + (unpacked === 1 ? '' : 's') + ' still need to go in a box.');
+  }
+  const empty = (order.boxes || []).filter((b) => !(b.items || []).length && !(Number(b.unit_count) > 0));
+  if (empty.length || blockers.indexOf('empty_boxes') >= 0) {
+    bits.push(empty.length ? ('Box ' + empty.map((b) => b.box_number).join(', ') + ' is empty.') : 'Remove empty boxes.');
+  }
+  const missingW = (order.boxes || []).filter((b) => !(Number(b.weight_lb) > 0));
+  if (missingW.length || blockers.indexOf('missing_box_weights') >= 0) {
+    bits.push(missingW.length ? ('Enter a weight for box ' + missingW.map((b) => b.box_number).join(', ') + '.') : 'Every box needs a weight.');
+  }
+  return bits.join(' ');
+}
+function canMarkReady(order) {
+  if (!order) return false;
+  if (order.can_mark_ready) return true;
+  return !blockerText(order);
+}
+function statusLabel(status) {
+  if (status === 'waiting') return 'Waiting';
+  if (status === 'packing') return 'Packing';
+  if (status === 'ready') return 'Ready';
+  if (status === 'shipped') return 'Shipped';
+  return status || '';
+}
+function formatDate(value) {
+  if (!value) return '';
+  const s = String(value);
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const d = new Date(s.slice(0, 10) + 'T00:00:00');
+    if (!isNaN(d.getTime())) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  return s;
+}
+function boxDims(box) {
+  if (box && box.length_in && box.width_in && box.height_in) {
+    return box.length_in + ' x ' + box.width_in + ' x ' + box.height_in + ' in';
+  }
+  const info = BOX_INFO[box && box.size];
+  return info ? info.dims : '';
+}
+function boxLabel(box) {
+  const info = BOX_INFO[box && box.size];
+  return (info ? info.label : (box && box.size) || 'Box');
+}
+function lineBySku(order, sku) {
+  const want = norm(sku);
+  return ((order && order.lines) || []).find((l) => norm(l.sku) === want) || null;
+}
+
+async function apiGet(params) {
+  const url = new URL(API);
+  Object.keys(params || {}).forEach((k) => {
+    if (params[k] != null && params[k] !== '') url.searchParams.set(k, params[k]);
+  });
+  const res = await fetch(url.toString(), { method: 'GET' });
+  const data = await res.json().catch(() => ({ ok: false, error: 'internal_error' }));
+  if (!res.ok || data.ok === false) {
+    const err = new Error(plainError(data.error, data));
+    err.code = data.error;
+    err.data = data;
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+async function apiPost(body) {
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ station_id: STATION }, body || {}))
+  });
+  const data = await res.json().catch(() => ({ ok: false, error: 'internal_error' }));
+  if (!res.ok || data.ok === false) {
+    const err = new Error(plainError(data.error, data));
+    err.code = data.error;
+    err.data = data;
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function applySummary(next) {
+  if (!next) return;
+  summary = next.sections ? next : (next.summary || summary);
+  renderChrome();
+}
+function renderChrome() {
+  const singles = (summary && summary.sections && summary.sections.singles) || {};
+  const multis = (summary && summary.sections && summary.sections.multis) || {};
+  $('n-singles').textContent = String(singles.open_orders != null ? singles.open_orders : (singles.orders || 0));
+  $('n-multis').textContent = String(multis.open_orders != null ? multis.open_orders : (multis.orders || 0));
+  $('n-ready').textContent = String((summary && summary.ready_count) || 0);
+  $('n-shipped').textContent = String((summary && summary.shipped_count) || 0);
+  const open = ((singles.open_orders || 0) + (multis.open_orders || 0));
+  $('hdr-counts').textContent = open + ' open order' + (open === 1 ? '' : 's') + ' · ' + ((summary && summary.ready_count) || 0) + ' ready';
+  const sec = tab === 'singles' ? singles : multis;
+  $('count-batches').textContent = String(sec.open_batches != null ? sec.open_batches : (sec.batches || 0));
+  $('count-orders').textContent = String(sec.open_orders != null ? sec.open_orders : (sec.orders || 0));
+  $('section-title').textContent = tab === 'singles' ? 'Singles' : 'Multis';
+  const hint = $('scan-hint');
+  if (hint) {
+    hint.textContent = openOrder
+      ? 'Scan a book to put one copy in the highlighted box.'
+      : 'Scan a book. FINDER opens the oldest open order that needs it.';
+  }
+}
+function setTabButtons() {
+  document.querySelectorAll('.tabstrip button').forEach((btn) => {
+    btn.classList.toggle('on', btn.dataset.tab === tab);
+  });
+}
+function syncUrl() {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    if (openOrder && openOrder.order_number) url.searchParams.set('order', openOrder.order_number);
+    else url.searchParams.delete('order');
+    const next = url.pathname + url.search + url.hash;
+    if (next !== (window.location.pathname + window.location.search + window.location.hash)) {
+      history.replaceState(null, '', next);
+    }
+  } catch (_) {}
+}
+
+function renderOrderList() {
+  const root = $('order-list');
+  const orders = sectionOrders || [];
+  if (!orders.length) {
+    root.innerHTML = '<div class="empty">No open ' + (tab === 'singles' ? 'single' : 'multi') + ' orders right now.</div>';
+    return;
+  }
+  const groups = [];
+  const byBatch = {};
+  orders.forEach((o) => {
+    const key = o.batch_id || 'batch';
+    if (!byBatch[key]) {
+      byBatch[key] = { label: o.batch_label || o.batch_id || 'Batch', orders: [] };
+      groups.push(byBatch[key]);
+    }
+    byBatch[key].orders.push(o);
+  });
+  root.innerHTML = groups.map((g) => {
+    const rows = g.orders.map((o) => {
+      const packed = Number(o.packed_units) || 0;
+      const total = Number(o.total_units) || 0;
+      const on = openOrder && openOrder.order_number === o.order_number ? ' on' : '';
+      return '<button type="button" class="order-row' + on + '" data-open-order="' + esc(o.order_number) + '">' +
+        '<div><div class="num">' + esc(o.order_number) + '</div>' +
+        '<div class="meta">' + esc(formatDate(o.order_date)) + ' · ' + packed + ' / ' + total + ' books packed</div></div>' +
+        '<span class="pill ' + esc(o.status) + '">' + esc(statusLabel(o.status)) + '</span></button>';
+    }).join('');
+    return '<div class="batch-group"><div class="batch-label">' + esc(g.label) + '</div>' + rows + '</div>';
+  }).join('');
+}
+
+function renderOrder() {
+  if (!openOrder) {
+    $('order-empty').classList.remove('hidden');
+    $('order-view').classList.add('hidden');
+    return;
+  }
+  $('order-empty').classList.add('hidden');
+  $('order-view').classList.remove('hidden');
+  const o = openOrder;
+  $('order-number').textContent = o.order_number;
+  $('order-meta').textContent = (o.batch_label || o.batch_id || '') + ' · ' + formatDate(o.order_date) + ' · ' + statusLabel(o.status);
+  const packed = Number(o.packed_units) || 0;
+  const total = Number(o.total_units) || 0;
+  $('order-progress').textContent = packed + ' / ' + total + ' books';
+  $('order-progress').classList.toggle('complete', packed >= total && total > 0);
+
+  const boxes = o.boxes || [];
+  if (currentBoxId && !boxes.some((b) => Number(b.id) === Number(currentBoxId))) currentBoxId = null;
+  if (!currentBoxId && boxes.length) currentBoxId = boxes[boxes.length - 1].id;
+
+  $('order-lines').innerHTML = (o.lines || []).map((line) => {
+    const packedQty = Number(line.packed_qty) || 0;
+    const qty = Number(line.qty) || 0;
+    const cls = packedQty >= qty && qty > 0 ? 'ok' : (packedQty > 0 ? 'partial' : '');
+    const flash = lastFlashSku && norm(line.sku) === norm(lastFlashSku) ? ' flash' : '';
+    return '<div class="line ' + cls + flash + '">' + coverHtml(line.sku, line.title) +
+      '<div><div class="line-title">' + esc(line.title || 'Book') + '</div>' +
+      '<div class="line-sku">' + esc(line.sku) + '</div>' +
+      '<div class="line-bin">Bin ' + esc(line.bin || '—') + '</div>' +
+      '<div class="line-qty">' + packedQty + ' / ' + qty + ' in boxes</div></div></div>';
+  }).join('');
+
+  $('box-list').innerHTML = boxes.length ? boxes.map((box) => {
+    const current = Number(box.id) === Number(currentBoxId);
+    const items = box.items || [];
+    const itemHtml = items.length ? items.map((it) => {
+      const line = lineBySku(o, it.sku) || {};
+      const title = it.title || line.title || it.sku;
+      const qty = Number(it.qty) || 0;
+      const moveTargets = boxes.filter((b) => Number(b.id) !== Number(box.id));
+      const moveBtns = moveTargets.map((b) =>
+        '<button type="button" class="btn small" data-move-sku="' + esc(it.sku) + '" data-from-box="' + box.id + '" data-to-box="' + b.id + '">Move 1 to box ' + esc(b.box_number) + '</button>'
+      ).join('');
+      return '<div class="box-item"><div><div class="t">' + esc(title) + '</div><div class="s">' + esc(it.sku) + ' · qty ' + qty + '</div></div>' +
+        '<div class="box-item-actions">' +
+        '<button type="button" class="btn small danger" data-remove-sku="' + esc(it.sku) + '" data-box-id="' + box.id + '">Remove 1</button>' +
+        moveBtns + '</div></div>';
+    }).join('') : '<div class="empty">No books in this box yet.</div>';
+    const sizeBtns = ['large', 'medium', 'small'].map((size) =>
+      '<button type="button" class="btn small' + (box.size === size ? ' primary' : '') + '" data-resize-box="' + box.id + '" data-size="' + size + '">' + BOX_INFO[size].label + '</button>'
+    ).join('');
+    const weightVal = box.weight_lb != null && box.weight_lb !== '' ? String(box.weight_lb) : '';
+    return '<div class="box-card' + (current ? ' current' : '') + '" data-select-box="' + box.id + '">' +
+      '<div class="box-head"><div><div class="box-title">Box ' + esc(box.box_number) + (current ? ' · current' : '') + '</div>' +
+      '<div class="box-dims">' + esc(boxLabel(box)) + ' · ' + esc(boxDims(box)) + '</div></div>' +
+      '<button type="button" class="btn small danger" data-delete-box="' + box.id + '">Delete empty box</button></div>' +
+      '<div class="weight-row"><label for="weight-' + box.id + '">Weight (pounds)</label>' +
+      '<input id="weight-' + box.id + '" data-weight-box="' + box.id + '" type="number" min="0.01" step="0.01" inputmode="decimal" value="' + esc(weightVal) + '" placeholder="pounds">' +
+      '<button type="button" class="btn small primary" data-save-weight="' + box.id + '">Save weight</button></div>' +
+      '<div class="size-row">' + sizeBtns + '</div>' + itemHtml + '</div>';
+  }).join('') : '<div class="empty">No boxes yet. Add a box, then scan books into it.</div>';
+
+  const miss = blockerText(o);
+  $('ready-miss').textContent = miss ? ('Still needed: ' + miss) : 'Every book is in a box and every box has a weight.';
+  $('btn-mark-ready').disabled = !canMarkReady(o) || o.status === 'ready' || o.status === 'shipped';
+}
+
+function boxDetailsText(order) {
+  const lines = [];
+  lines.push('Order ' + order.order_number);
+  lines.push('Batch ' + (order.batch_label || order.batch_id || ''));
+  lines.push('Boxes: ' + ((order.boxes || []).length || order.box_count || 0));
+  (order.boxes || []).forEach((box) => {
+    const w = Number(box.weight_lb) || 0;
+    lines.push('Box ' + box.box_number + ': ' + boxLabel(box) + ', ' + boxDims(box) + ', ' + w.toFixed(2) + ' lb');
+  });
+  lines.push('Total weight: ' + (Number(order.total_weight_lb) || 0).toFixed(2) + ' lb');
+  return lines.join('\n');
+}
+
+function renderReady() {
+  const root = $('ready-list');
+  if (!readyOrders.length) {
+    root.innerHTML = '<div class="empty">No orders are ready for shipment.</div>';
+    return;
+  }
+  root.innerHTML = readyOrders.map((o) => {
+    const boxes = o.boxes || [];
+    const boxHtml = boxes.map((box) => {
+      const w = Number(box.weight_lb) || 0;
+      return '<div class="ready-box">Box ' + esc(box.box_number) + ': ' + esc(boxLabel(box)) + ' · ' + esc(boxDims(box)) + ' · ' + w.toFixed(2) + ' lb</div>';
+    }).join('');
+    return '<div class="ready-card" id="ready-' + esc(o.order_number) + '">' +
+      '<h3>' + esc(o.order_number) + '</h3>' +
+      '<div class="order-meta">' + esc(o.batch_label || o.batch_id || '') + ' · ' + boxes.length + ' box' + (boxes.length === 1 ? '' : 'es') +
+      ' · total ' + (Number(o.total_weight_lb) || 0).toFixed(2) + ' lb</div>' +
+      '<div class="ready-boxes">' + boxHtml + '</div>' +
+      '<div class="ready-actions">' +
+      '<button type="button" class="btn primary" data-copy-order="' + esc(o.order_number) + '">Copy box details</button>' +
+      '<button type="button" class="btn" data-back-packing="' + esc(o.order_number) + '">Back to packing</button>' +
+      '<button type="button" class="btn go" data-mark-shipped="' + esc(o.order_number) + '" style="width:auto;flex:1 1 160px;">Mark as shipped</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+function renderShipped() {
+  const root = $('shipped-list');
+  const q = shippedQuery.trim().toUpperCase();
+  const rows = (shippedOrders || []).filter((o) => !q || String(o.order_number || '').toUpperCase().indexOf(q) >= 0);
+  if (!shippedOrders.length) {
+    root.innerHTML = '<div class="empty">No shipped Faire orders yet.</div>';
+    return;
+  }
+  if (!rows.length) {
+    root.innerHTML = '<div class="empty">No shipped order matches that order #.</div>';
+    return;
+  }
+  root.innerHTML = rows.map((o) => {
+    const boxes = o.boxes || [];
+    const boxHtml = boxes.map((box) => {
+      const w = Number(box.weight_lb) || 0;
+      return '<div class="ready-box">Box ' + esc(box.box_number) + ': ' + esc(boxLabel(box)) + ' · ' + esc(boxDims(box)) + ' · ' + w.toFixed(2) + ' lb</div>';
+    }).join('');
+    return '<div class="ready-card">' +
+      '<h3>' + esc(o.order_number) + '</h3>' +
+      '<div class="order-meta">' + esc(o.batch_label || o.batch_id || '') + ' · ' + (o.box_count || boxes.length) + ' boxes · total ' +
+      (Number(o.total_weight_lb) || 0).toFixed(2) + ' lb · shipped ' + esc(formatDate(o.shipped_date || o.shipped_at)) + '</div>' +
+      '<div class="ready-boxes">' + boxHtml + '</div></div>';
+  }).join('');
+}
+
+function showViews() {
+  const packing = tab === 'singles' || tab === 'multis';
+  $('view-pack').classList.toggle('hidden', !packing);
+  $('view-ready').classList.toggle('hidden', tab !== 'ready');
+  $('view-shipped').classList.toggle('hidden', tab !== 'shipped');
+  setTabButtons();
+  renderChrome();
+}
+
+async function refreshSummary() {
+  const data = await apiGet({ action: 'summary' });
+  applySummary(data);
+  setSync('live');
+  return data;
+}
+async function refreshSection() {
+  if (tab !== 'singles' && tab !== 'multis') return;
+  const data = await apiGet({ action: 'orders', section: tab, status: 'open' });
+  sectionOrders = data.orders || [];
+  applySummary(data);
+  renderOrderList();
+}
+async function refreshReady() {
+  const data = await apiGet({ action: 'ready' });
+  readyOrders = data.orders || [];
+  applySummary(data);
+  renderReady();
+}
+async function refreshShipped() {
+  const data = await apiGet({ action: 'shipped' });
+  shippedOrders = data.orders || [];
+  applySummary(data);
+  renderShipped();
+}
+async function refreshOpenOrder() {
+  if (!openOrder || !openOrder.order_number) return;
+  const data = await apiGet({ action: 'order', order_number: openOrder.order_number });
+  openOrder = data.order;
+  if (data.summary) applySummary(data);
+  renderOrder();
+  renderOrderList();
+}
+async function refreshAll(silent) {
+  try {
+    await refreshSummary();
+    if (tab === 'singles' || tab === 'multis') await refreshSection();
+    if (tab === 'ready') await refreshReady();
+    if (tab === 'shipped') await refreshShipped();
+    if (openOrder && (tab === 'singles' || tab === 'multis')) {
+      const active = document.activeElement;
+      const typingWeight = active && active.matches && active.matches('[data-weight-box]');
+      if (!typingWeight) await refreshOpenOrder();
+    }
+    setSync('live');
+  } catch (e) {
+    setSync('err');
+    if (!silent) setScanMsg(e.message || 'Could not refresh.');
+  }
+}
+
+function applyOrderPayload(data) {
+  if (data.summary) applySummary(data.summary);
+  if (data.order) {
+    openOrder = data.order;
+    if (data.box && data.box.id) currentBoxId = data.box.id;
+    if (!currentBoxId && openOrder.boxes && openOrder.boxes.length) {
+      currentBoxId = openOrder.boxes[openOrder.boxes.length - 1].id;
+    }
+    renderOrder();
+  }
+}
+
+async function openOrderByNumber(orderNumber, opts) {
+  const data = await apiGet({ action: 'order', order_number: orderNumber });
+  const order = data.order;
+  if (!order) throw new Error('That order was not found.');
+  if (order.status === 'ready') {
+    tab = 'ready';
+    openOrder = null;
+    showViews();
+    await refreshReady();
+    syncUrl();
+    const card = document.getElementById('ready-' + order.order_number);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return order;
+  }
+  if (order.status === 'shipped') {
+    tab = 'shipped';
+    openOrder = null;
+    shippedQuery = order.order_number;
+    $('shipped-search').value = shippedQuery;
+    showViews();
+    await refreshShipped();
+    syncUrl();
+    return order;
+  }
+  tab = order.section === 'singles' ? 'singles' : 'multis';
+  openOrder = order;
+  currentBoxId = (order.boxes && order.boxes.length) ? order.boxes[order.boxes.length - 1].id : null;
+  showViews();
+  await refreshSection();
+  renderOrder();
+  syncUrl();
+  if (!(opts && opts.keepMsg)) {
+    setScanMsg('');
+    setOrderMsg('');
+    warn('');
+  }
+  focusScan();
+  return order;
+}
+
+function showBoxPrompt(sku) {
+  pendingSku = sku || pendingSku;
+  $('box-prompt-text').textContent = pendingSku
+    ? ('This order has no box yet. Choose a box size, then FINDER will put ' + pendingSku + ' in it.')
+    : 'This order has no box yet. Choose a box size first.';
+  $('box-prompt').classList.remove('hidden');
+}
+function hideBoxPrompt() {
+  $('box-prompt').classList.add('hidden');
+  pendingSku = null;
+  focusScan();
+}
+
+async function addBox(size) {
+  if (!openOrder) return;
+  setBusy(true);
+  try {
+    const data = await apiPost({ action: 'add_box', order_number: openOrder.order_number, size: size });
+    applyOrderPayload(data);
+    if (data.box && data.box.id) currentBoxId = data.box.id;
+    renderOrder();
+    await refreshSection();
+    setOrderMsg('Box ' + ((data.box && data.box.box_number) || '') + ' added.', true);
+    const sku = pendingSku;
+    hideBoxPrompt();
+    if (sku) await placeSku(sku);
+  } catch (e) {
+    setOrderMsg(e.message);
+    warn(e.message);
+  } finally {
+    setBusy(false);
+    focusScan();
+  }
+}
+
+async function placeSku(sku) {
+  if (!openOrder) return;
+  const line = lineBySku(openOrder, sku);
+  if (!line) {
+    warn('This book is not in this order. Put it aside. (' + sku + ')');
+    setScanMsg('This book is not in this order.');
+    return;
+  }
+  if ((Number(line.remaining_qty) || 0) <= 0) {
+    warn('This book is already fully packed for this order.');
+    setScanMsg('This book is already fully packed.');
+    return;
+  }
+  if (!(openOrder.boxes || []).length || !currentBoxId) {
+    showBoxPrompt(sku);
+    return;
+  }
+  setBusy(true);
+  try {
+    const data = await apiPost({
+      action: 'place_unit',
+      order_number: openOrder.order_number,
+      box_id: currentBoxId,
+      sku: sku,
+      qty: 1
+    });
+    lastFlashSku = sku;
+    applyOrderPayload(data);
+    warn('');
+    setScanMsg('Put 1 copy in box ' + (((openOrder.boxes || []).find((b) => Number(b.id) === Number(currentBoxId)) || {}).box_number || '') + '.', true);
+    setOrderMsg('');
+    await refreshSection();
+  } catch (e) {
+    warn(e.message);
+    setScanMsg(e.message);
+    if (e.data && e.data.order) applyOrderPayload(e.data);
+  } finally {
+    setBusy(false);
+    lastFlashSku = '';
+    focusScan();
+  }
+}
+
+async function handleScan(raw) {
+  const sku = norm(raw);
+  $('scan-input').value = '';
+  $('scanfield').classList.remove('has-text');
+  if (!sku) return;
+  if (sku.length < 10) {
+    setScanMsg('That does not look like an ISBN.');
+    focusScan();
+    return;
+  }
+  if (openOrder) {
+    await placeSku(sku);
+    return;
+  }
+  setBusy(true);
+  try {
+    const data = await apiPost({ action: 'scan', sku: sku, section: tab === 'singles' ? 'singles' : 'multis' });
+    if (data.summary) applySummary(data.summary);
+    if (data.result === 'no_match' || !data.order) {
+      setScanMsg('No open Faire order needs this book.');
+      await refreshSection();
+      return;
+    }
+    openOrder = data.order;
+    currentBoxId = (openOrder.boxes && openOrder.boxes.length) ? openOrder.boxes[openOrder.boxes.length - 1].id : null;
+    tab = openOrder.section === 'singles' ? 'singles' : 'multis';
+    showViews();
+    renderOrder();
+    await refreshSection();
+    syncUrl();
+    if (data.result === 'matched_already_packed') {
+      warn('This book is already fully packed for this order.');
+      setScanMsg('Opened order ' + openOrder.order_number + '. This book is already fully packed.');
+      return;
+    }
+    setScanMsg('Opened order ' + openOrder.order_number + '.', true);
+    renderChrome();
+    await placeSku(sku);
+  } catch (e) {
+    setScanMsg(e.message || 'Scan failed.');
+  } finally {
+    setBusy(false);
+    focusScan();
+  }
+}
+
+async function drainScans() {
+  if (draining) return;
+  draining = true;
+  try {
+    while (scanQueue.length) {
+      const sku = scanQueue.shift();
+      await handleScan(sku);
+    }
+  } finally {
+    draining = false;
+    if (scanQueue.length) drainScans();
+  }
+}
+function queueScan(raw) {
+  const sku = String(raw || '').trim();
+  if (!sku) return;
+  scanQueue.push(sku);
+  drainScans();
+}
+
+async function saveWeight(boxId) {
+  const input = document.querySelector('[data-weight-box="' + boxId + '"]');
+  const value = input ? Number(input.value) : NaN;
+  if (!(value > 0)) {
+    setOrderMsg('Enter a weight in pounds greater than 0.');
+    return;
+  }
+  setBusy(true);
+  try {
+    const data = await apiPost({ action: 'update_box', box_id: Number(boxId), weight_lb: value });
+    applyOrderPayload(data);
+    setOrderMsg('Weight saved.', true);
+  } catch (e) {
+    setOrderMsg(e.message);
+  } finally {
+    setBusy(false);
+    focusScan();
+  }
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (__) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
+function bind() {
+  document.querySelectorAll('.tabstrip button').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      tab = btn.dataset.tab;
+      if (tab === 'ready' || tab === 'shipped') openOrder = null;
+      showViews();
+      syncUrl();
+      await refreshAll(false);
+      focusScan();
+    });
+  });
+  $('scan-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); queueScan($('scan-input').value); }
+  });
+  $('scan-input').addEventListener('input', () => {
+    $('scanfield').classList.toggle('has-text', !!$('scan-input').value);
+  });
+  $('btn-clear-scan').onclick = () => {
+    $('scan-input').value = '';
+    $('scanfield').classList.remove('has-text');
+    focusScan();
+  };
+  $('btn-close-order').onclick = () => {
+    openOrder = null;
+    currentBoxId = null;
+    pendingSku = null;
+    warn('');
+    renderChrome();
+    renderOrder();
+    renderOrderList();
+    syncUrl();
+    focusScan();
+  };
+  $('order-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open-order]');
+    if (!btn) return;
+    openOrderByNumber(btn.getAttribute('data-open-order')).catch((err) => setScanMsg(err.message));
+  });
+  $('box-size-actions').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add-size]');
+    if (!btn) return;
+    addBox(btn.getAttribute('data-add-size'));
+  });
+  document.querySelectorAll('[data-prompt-size]').forEach((btn) => {
+    btn.addEventListener('click', () => addBox(btn.getAttribute('data-prompt-size')));
+  });
+  $('btn-box-prompt-cancel').onclick = hideBoxPrompt;
+  $('box-list').addEventListener('click', async (e) => {
+    const save = e.target.closest('[data-save-weight]');
+    if (save) { e.preventDefault(); await saveWeight(save.getAttribute('data-save-weight')); return; }
+    const resize = e.target.closest('[data-resize-box]');
+    if (resize) {
+      e.preventDefault();
+      setBusy(true);
+      try {
+        const data = await apiPost({ action: 'update_box', box_id: Number(resize.getAttribute('data-resize-box')), size: resize.getAttribute('data-size') });
+        applyOrderPayload(data);
+        setOrderMsg('Box size updated.', true);
+      } catch (err) { setOrderMsg(err.message); }
+      finally { setBusy(false); focusScan(); }
+      return;
+    }
+    const del = e.target.closest('[data-delete-box]');
+    if (del) {
+      e.preventDefault();
+      setBusy(true);
+      try {
+        const data = await apiPost({ action: 'delete_box', box_id: Number(del.getAttribute('data-delete-box')) });
+        applyOrderPayload(data);
+        setOrderMsg('Empty box deleted.', true);
+        await refreshSection();
+      } catch (err) { setOrderMsg(err.message); warn(err.message); }
+      finally { setBusy(false); focusScan(); }
+      return;
+    }
+    const remove = e.target.closest('[data-remove-sku]');
+    if (remove) {
+      e.preventDefault();
+      setBusy(true);
+      try {
+        const data = await apiPost({ action: 'remove_unit', box_id: Number(remove.getAttribute('data-box-id')), sku: remove.getAttribute('data-remove-sku'), qty: 1 });
+        applyOrderPayload(data);
+        await refreshSection();
+      } catch (err) { setOrderMsg(err.message); warn(err.message); }
+      finally { setBusy(false); focusScan(); }
+      return;
+    }
+    const move = e.target.closest('[data-move-sku]');
+    if (move) {
+      e.preventDefault();
+      setBusy(true);
+      try {
+        const data = await apiPost({
+          action: 'move_unit',
+          from_box_id: Number(move.getAttribute('data-from-box')),
+          to_box_id: Number(move.getAttribute('data-to-box')),
+          sku: move.getAttribute('data-move-sku'),
+          qty: 1
+        });
+        applyOrderPayload(data);
+      } catch (err) { setOrderMsg(err.message); warn(err.message); }
+      finally { setBusy(false); focusScan(); }
+      return;
+    }
+    if (e.target.closest('input,button')) return;
+    const card = e.target.closest('[data-select-box]');
+    if (card) {
+      currentBoxId = Number(card.getAttribute('data-select-box'));
+      renderOrder();
+      focusScan();
+    }
+  });
+  $('box-list').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target && e.target.matches('[data-weight-box]')) {
+      e.preventDefault();
+      saveWeight(e.target.getAttribute('data-weight-box'));
+    }
+  });
+  $('btn-mark-ready').onclick = async () => {
+    if (!openOrder) return;
+    setBusy(true);
+    try {
+      const data = await apiPost({ action: 'mark_ready', order_number: openOrder.order_number });
+      applyOrderPayload(data);
+      openOrder = null;
+      tab = 'ready';
+      showViews();
+      await refreshAll(false);
+      syncUrl();
+    } catch (e) {
+      const extra = e.data || {};
+      const bits = [];
+      if (extra.error) bits.push(plainError(extra.error, extra));
+      if (extra.order) {
+        openOrder = extra.order;
+        renderOrder();
+        const miss = blockerText(extra.order);
+        if (miss) bits.push(miss);
+      }
+      setOrderMsg(bits.join(' ') || e.message);
+      warn(bits.join(' ') || e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  $('ready-list').addEventListener('click', async (e) => {
+    const copyBtn = e.target.closest('[data-copy-order]');
+    if (copyBtn) {
+      const order = readyOrders.find((o) => o.order_number === copyBtn.getAttribute('data-copy-order'));
+      if (!order) return;
+      const ok = await copyText(boxDetailsText(order));
+      copyBtn.textContent = ok ? 'Copied' : 'Copy failed';
+      setTimeout(() => { copyBtn.textContent = 'Copy box details'; }, 1500);
+      return;
+    }
+    const backBtn = e.target.closest('[data-back-packing]');
+    if (backBtn) {
+      setBusy(true);
+      try {
+        const data = await apiPost({ action: 'back_to_packing', order_number: backBtn.getAttribute('data-back-packing') });
+        if (data.order) {
+          tab = data.order.section === 'singles' ? 'singles' : 'multis';
+          openOrder = data.order;
+          currentBoxId = (data.order.boxes && data.order.boxes.length) ? data.order.boxes[data.order.boxes.length - 1].id : null;
+          showViews();
+          await refreshSection();
+          renderOrder();
+          syncUrl();
+        }
+      } catch (err) { alert(err.message); }
+      finally { setBusy(false); focusScan(); }
+      return;
+    }
+    const shipBtn = e.target.closest('[data-mark-shipped]');
+    if (shipBtn) {
+      if (!confirm('Mark order ' + shipBtn.getAttribute('data-mark-shipped') + ' as shipped?')) return;
+      setBusy(true);
+      try {
+        await apiPost({ action: 'mark_shipped', order_number: shipBtn.getAttribute('data-mark-shipped') });
+        await refreshReady();
+        await refreshSummary();
+      } catch (err) { alert(err.message); }
+      finally { setBusy(false); }
+    }
+  });
+  $('shipped-search').addEventListener('input', () => {
+    shippedQuery = $('shipped-search').value || '';
+    renderShipped();
+  });
+  document.addEventListener('click', (e) => {
+    const img = e.target.closest('[data-cover-sku]');
+    if (!img) return;
+    const sku = img.getAttribute('data-cover-sku');
+    const title = img.getAttribute('data-cover-title') || '';
+    const full = getSkuImageUrl(sku, 900);
+    if (!full) return;
+    $('lightbox-img').src = full;
+    $('lightbox-title').textContent = title;
+    $('lightbox-sku').textContent = sku;
+    $('cover-lightbox').classList.remove('hidden');
+  });
+  $('btn-lightbox-close').onclick = () => {
+    $('cover-lightbox').classList.add('hidden');
+    $('lightbox-img').removeAttribute('src');
+    focusScan();
+  };
+  $('cover-lightbox').addEventListener('click', (e) => {
+    if (e.target === $('cover-lightbox')) $('btn-lightbox-close').click();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!$('cover-lightbox').classList.contains('hidden')) { $('btn-lightbox-close').click(); return; }
+      if (!$('box-prompt').classList.contains('hidden')) { hideBoxPrompt(); return; }
+    }
+    if (tab !== 'singles' && tab !== 'multis') return;
+    if (!$('box-prompt').classList.contains('hidden') || !$('cover-lightbox').classList.contains('hidden')) return;
+    const t = e.target;
+    const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+    if (t && t.id === 'scan-input') return;
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      queueScan($('scan-input').value);
+      return;
+    }
+    if (/^[0-9Xx]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      $('scan-input').value += e.key;
+      $('scanfield').classList.add('has-text');
+      focusScan();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('input,button,textarea,select,a')) return;
+    focusScan();
+  });
+}
+
+async function boot() {
+  bind();
+  const params = new URLSearchParams(window.location.search);
+  const wantTab = String(params.get('tab') || '').toLowerCase();
+  const wantOrder = String(params.get('order') || '').trim();
+  if (['singles', 'multis', 'ready', 'shipped'].indexOf(wantTab) >= 0) tab = wantTab;
+  else tab = 'multis';
+  showViews();
+  try {
+    await refreshAll(false);
+    if (wantOrder) await openOrderByNumber(wantOrder);
+    else if (!wantTab) {
+      const singles = (summary && summary.sections && summary.sections.singles) || {};
+      const multis = (summary && summary.sections && summary.sections.multis) || {};
+      if (!(multis.open_orders || multis.orders) && (singles.open_orders || singles.orders)) {
+        tab = 'singles';
+        showViews();
+        await refreshSection();
+      }
+    }
+    setSync('live');
+  } catch (e) {
+    setSync('err');
+    setScanMsg(e.message || 'Could not connect to Faire packing.');
+  }
+  syncUrl();
+  focusScan();
+  pollTimer = setInterval(() => { refreshAll(true); }, POLL_MS);
+}
+
+boot();
+</script>
+</body>
+</html>
