@@ -97,6 +97,16 @@
       padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 16px;
     }
     .warn.show { display: block; }
+    .switch-banner {
+      display: none; background: #f5c400; color: #1a1200; font-weight: 800; text-align: center;
+      padding: 12px; border-radius: 8px; margin: 0 0 10px; font-size: 16px; border: 2px solid #8a1f11;
+    }
+    .switch-banner.show { display: block; }
+    .mock-pill {
+      display: none; background: #1a1200; color: #f5c400; font-weight: 900; font-size: 12px;
+      letter-spacing: .04em; padding: 4px 8px; border-radius: 999px;
+    }
+    body.is-mock .mock-pill { display: inline-block; }
     .batch-group { margin-bottom: 14px; }
     .batch-label {
       font-weight: 900; font-size: 14px; color: #1e3a5c; background: #e4e8ee; border-radius: 8px;
@@ -132,6 +142,7 @@
     .line.partial { border-color: #b8791a; background: #fcf1dc; }
     .line.ok { border-color: #2f6b4a; background: #eef8f1; }
     .line.flash { outline: 3px solid #1e3a5c; }
+    .line.scanned { border-color: #2f6b4a; background: #eef8f1; box-shadow: 0 0 0 3px #2f6b4a; }
     .cover-thumb, .cover-placeholder {
       width: 64px; height: 88px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px;
       border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0;
@@ -220,6 +231,7 @@
         <span class="sync-dot" id="sync-dot"></span>
         <span>This station</span>
         <span class="sid" id="station-id-label"></span>
+        <span class="mock-pill" id="mock-pill">MOCK TEST</span>
       </div>
       <div class="wait" id="hdr-counts">Connecting…</div>
     </div>
@@ -243,6 +255,7 @@
         </div>
         <div class="busy-chip"><span class="spin"></span> Working…</div>
         <div class="status-msg" id="scan-msg" role="status"></div>
+        <div class="switch-banner" id="switch-banner" role="status"></div>
       </div>
       <div class="layout">
         <div class="panel" id="list-panel">
@@ -262,6 +275,7 @@
               <button type="button" class="btn" id="btn-close-order">Back to order list</button>
             </div>
             <div class="warn" id="order-warn" role="alert"></div>
+            <div class="switch-banner" id="order-switch-banner" role="status"></div>
             <div class="mhead">
               <div>
                 <div class="orderno" id="order-number"></div>
@@ -325,6 +339,20 @@
 <script>
 'use strict';
 const API = 'https://hxcbcreqkfwntzyxeuuq.supabase.co/functions/v1/faire-api';
+const MOCK = (function () {
+  try { return new URLSearchParams(window.location.search).get('mock') === '1'; } catch (_) { return false; }
+})();
+if (MOCK) {
+  document.body.classList.add('is-mock');
+  const liveFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const url = String(input && input.url ? input.url : input);
+    if (url.indexOf('faire-api') >= 0) {
+      return Promise.reject(new Error('Mock mode blocked a live Faire API call.'));
+    }
+    return liveFetch(input, init);
+  };
+}
 const STATION_KEY = 'finder_faire_station_id';
 const POLL_MS = 20000;
 const BOX_INFO = {
@@ -502,6 +530,10 @@ let draining = false;
 let pollTimer = 0;
 let shippedQuery = '';
 let lastFlashSku = '';
+let pinnedSku = '';
+let scrollLinesNext = false;
+let switchBannerOrder = '';
+let switchBannerSku = '';
 
 function lookupSkuImage(sku) {
   const trimmed = String(sku || '').trim();
@@ -550,6 +582,58 @@ function warn(text) {
   if (!text) { el.classList.remove('show'); el.textContent = ''; return; }
   el.textContent = text;
   el.classList.add('show');
+}
+function setSwitchBanner(text) {
+  ['switch-banner', 'order-switch-banner'].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    if (!text) { el.classList.remove('show'); el.textContent = ''; return; }
+    el.textContent = text;
+    el.classList.add('show');
+  });
+}
+function clearSwitchBanner() {
+  switchBannerOrder = '';
+  switchBannerSku = '';
+  setSwitchBanner('');
+}
+function pinScannedBook(sku) {
+  pinnedSku = sku ? norm(sku) : '';
+  lastFlashSku = pinnedSku;
+  scrollLinesNext = !!pinnedSku;
+}
+function lineStillNeeds(line) {
+  if (!line) return false;
+  const qty = Number(line.qty) || 0;
+  const packed = Number(line.packed_qty) || 0;
+  const remaining = line.remaining_qty != null && line.remaining_qty !== ''
+    ? Number(line.remaining_qty)
+    : (qty - packed);
+  return packed < qty && remaining > 0;
+}
+function orderedLines(order) {
+  const lines = ((order && order.lines) || []).slice();
+  if (!pinnedSku) return lines;
+  const idx = lines.findIndex((l) => norm(l.sku) === pinnedSku);
+  if (idx <= 0) return lines;
+  const hit = lines.splice(idx, 1)[0];
+  lines.unshift(hit);
+  return lines;
+}
+function scrollLinesToTop() {
+  const list = $('order-lines');
+  if (list) list.scrollTop = 0;
+}
+function switchBannerText(order, sku) {
+  const line = lineBySku(order, sku) || {};
+  const packed = Number(line.packed_qty) || 0;
+  const qty = Number(line.qty) || 0;
+  return 'Switched to order ' + ((order && order.order_number) || '') +
+    ' - it still needs this book (' + packed + ' of ' + qty + ' in boxes)';
+}
+function refreshSwitchBanner() {
+  if (!switchBannerOrder || !openOrder || openOrder.order_number !== switchBannerOrder) return;
+  setSwitchBanner(switchBannerText(openOrder, switchBannerSku));
 }
 function plainError(code, extra) {
   const map = {
@@ -645,36 +729,41 @@ function lineBySku(order, sku) {
   return ((order && order.lines) || []).find((l) => norm(l.sku) === want) || null;
 }
 
+function throwApiError(data, status) {
+  const err = new Error(plainError(data && data.error, data));
+  err.code = data && data.error;
+  err.data = data;
+  err.status = status;
+  throw err;
+}
 async function apiGet(params) {
+  if (MOCK) {
+    const data = mockHandleGet(params || {});
+    if (!data || data.ok === false) throwApiError(data || { error: 'internal_error' }, data && data.status || 500);
+    return data;
+  }
   const url = new URL(API);
   Object.keys(params || {}).forEach((k) => {
     if (params[k] != null && params[k] !== '') url.searchParams.set(k, params[k]);
   });
   const res = await fetch(url.toString(), { method: 'GET' });
   const data = await res.json().catch(() => ({ ok: false, error: 'internal_error' }));
-  if (!res.ok || data.ok === false) {
-    const err = new Error(plainError(data.error, data));
-    err.code = data.error;
-    err.data = data;
-    err.status = res.status;
-    throw err;
-  }
+  if (!res.ok || data.ok === false) throwApiError(data, res.status);
   return data;
 }
 async function apiPost(body) {
+  if (MOCK) {
+    const data = mockHandlePost(Object.assign({ station_id: STATION }, body || {}));
+    if (!data || data.ok === false) throwApiError(data || { error: 'internal_error' }, data && data.status || 500);
+    return data;
+  }
   const res = await fetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ station_id: STATION }, body || {}))
   });
   const data = await res.json().catch(() => ({ ok: false, error: 'internal_error' }));
-  if (!res.ok || data.ok === false) {
-    const err = new Error(plainError(data.error, data));
-    err.code = data.error;
-    err.data = data;
-    err.status = res.status;
-    throw err;
-  }
+  if (!res.ok || data.ok === false) throwApiError(data, res.status);
   return data;
 }
 
@@ -714,6 +803,7 @@ function syncUrl() {
     url.searchParams.set('tab', tab);
     if (openOrder && openOrder.order_number) url.searchParams.set('order', openOrder.order_number);
     else url.searchParams.delete('order');
+    if (MOCK) url.searchParams.set('mock', '1');
     const next = url.pathname + url.search + url.hash;
     if (next !== (window.location.pathname + window.location.search + window.location.hash)) {
       history.replaceState(null, '', next);
@@ -772,17 +862,22 @@ function renderOrder() {
   if (currentBoxId && !boxes.some((b) => Number(b.id) === Number(currentBoxId))) currentBoxId = null;
   if (!currentBoxId && boxes.length) currentBoxId = boxes[boxes.length - 1].id;
 
-  $('order-lines').innerHTML = (o.lines || []).map((line) => {
+  $('order-lines').innerHTML = orderedLines(o).map((line) => {
     const packedQty = Number(line.packed_qty) || 0;
     const qty = Number(line.qty) || 0;
     const cls = packedQty >= qty && qty > 0 ? 'ok' : (packedQty > 0 ? 'partial' : '');
-    const flash = lastFlashSku && norm(line.sku) === norm(lastFlashSku) ? ' flash' : '';
-    return '<div class="line ' + cls + flash + '">' + coverHtml(line.sku, line.title) +
+    const scanned = pinnedSku && norm(line.sku) === pinnedSku;
+    const flash = (scanned || (lastFlashSku && norm(line.sku) === norm(lastFlashSku))) ? ' flash scanned' : '';
+    return '<div class="line ' + cls + flash + '" data-line-sku="' + esc(line.sku) + '">' + coverHtml(line.sku, line.title) +
       '<div><div class="line-title">' + esc(line.title || 'Book') + '</div>' +
       '<div class="line-sku">' + esc(line.sku) + '</div>' +
       '<div class="line-bin">Bin ' + esc(line.bin || '—') + '</div>' +
       '<div class="line-qty">' + packedQty + ' / ' + qty + ' in boxes</div></div></div>';
   }).join('');
+  if (scrollLinesNext) {
+    scrollLinesToTop();
+    scrollLinesNext = false;
+  }
 
   $('box-list').innerHTML = boxes.length ? boxes.map((box) => {
     const current = Number(box.id) === Number(currentBoxId);
@@ -982,6 +1077,11 @@ async function openOrderByNumber(orderNumber, opts) {
   tab = order.section === 'singles' ? 'singles' : 'multis';
   openOrder = order;
   currentBoxId = (order.boxes && order.boxes.length) ? order.boxes[order.boxes.length - 1].id : null;
+  if (!(opts && opts.keepPin)) {
+    pinnedSku = '';
+    lastFlashSku = '';
+  }
+  if (!(opts && opts.keepSwitch)) clearSwitchBanner();
   showViews();
   await refreshSection();
   renderOrder();
@@ -1020,7 +1120,10 @@ async function addBox(size) {
     setOrderMsg('Box ' + ((data.box && data.box.box_number) || '') + ' added.', true);
     const sku = pendingSku;
     hideBoxPrompt();
-    if (sku) await placeSku(sku);
+    if (sku) {
+      await placeSku(sku);
+      refreshSwitchBanner();
+    }
   } catch (e) {
     setOrderMsg(e.message);
     warn(e.message);
@@ -1038,11 +1141,13 @@ async function placeSku(sku) {
     setScanMsg('This book is not in this order.');
     return;
   }
-  if ((Number(line.remaining_qty) || 0) <= 0) {
+  if (!lineStillNeeds(line)) {
     warn('This book is already fully packed for this order.');
     setScanMsg('This book is already fully packed.');
     return;
   }
+  pinScannedBook(sku);
+  renderOrder();
   if (!(openOrder.boxes || []).length || !currentBoxId) {
     showBoxPrompt(sku);
     return;
@@ -1056,11 +1161,13 @@ async function placeSku(sku) {
       sku: sku,
       qty: 1
     });
-    lastFlashSku = sku;
+    pinScannedBook(sku);
     applyOrderPayload(data);
     warn('');
-    setScanMsg('Put 1 copy in box ' + (((openOrder.boxes || []).find((b) => Number(b.id) === Number(currentBoxId)) || {}).box_number || '') + '.', true);
+    const boxNo = (((openOrder.boxes || []).find((b) => Number(b.id) === Number(currentBoxId)) || {}).box_number || '');
+    setScanMsg('Put 1 copy in box ' + boxNo + '.', true);
     setOrderMsg('');
+    refreshSwitchBanner();
     await refreshSection();
   } catch (e) {
     warn(e.message);
@@ -1068,8 +1175,37 @@ async function placeSku(sku) {
     if (e.data && e.data.order) applyOrderPayload(e.data);
   } finally {
     setBusy(false);
-    lastFlashSku = '';
     focusScan();
+  }
+}
+
+async function openScannedOrder(order, sku) {
+  openOrder = order;
+  currentBoxId = (openOrder.boxes && openOrder.boxes.length) ? openOrder.boxes[openOrder.boxes.length - 1].id : null;
+  tab = openOrder.section === 'singles' ? 'singles' : 'multis';
+  pinScannedBook(sku);
+  showViews();
+  renderOrder();
+  await refreshSection();
+  syncUrl();
+  renderChrome();
+}
+
+async function switchToOrderForSku(order, sku) {
+  switchBannerOrder = order.order_number;
+  switchBannerSku = sku;
+  await openScannedOrder(order, sku);
+  const banner = switchBannerText(openOrder, sku);
+  setSwitchBanner(banner);
+  setScanMsg(banner, true);
+  warn('');
+  await placeSku(sku);
+  refreshSwitchBanner();
+  const placedMsg = String(($('scan-msg') && $('scan-msg').textContent) || '');
+  if (placedMsg.indexOf('Put 1 copy') === 0) {
+    setScanMsg(switchBannerText(openOrder, sku) + ' ' + placedMsg, true);
+  } else {
+    setScanMsg(switchBannerText(openOrder, sku), true);
   }
 }
 
@@ -1084,7 +1220,45 @@ async function handleScan(raw) {
     return;
   }
   if (openOrder) {
-    await placeSku(sku);
+    const line = lineBySku(openOrder, sku);
+    if (lineStillNeeds(line)) {
+      clearSwitchBanner();
+      pinScannedBook(sku);
+      renderOrder();
+      await placeSku(sku);
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await apiPost({ action: 'scan', sku: sku, section: tab === 'singles' ? 'singles' : 'multis' });
+      if (data.summary) applySummary(data.summary);
+      if (data.result === 'matched' && data.order) {
+        const same = data.order.order_number === openOrder.order_number;
+        if (same) {
+          openOrder = data.order;
+          currentBoxId = currentBoxId || ((openOrder.boxes && openOrder.boxes.length) ? openOrder.boxes[openOrder.boxes.length - 1].id : null);
+          clearSwitchBanner();
+          pinScannedBook(sku);
+          renderOrder();
+          setBusy(false);
+          await placeSku(sku);
+          return;
+        }
+        setBusy(false);
+        await switchToOrderForSku(data.order, sku);
+        return;
+      }
+      clearSwitchBanner();
+      setScanMsg('No open order needs more of this book.');
+      warn('No open order needs more of this book.');
+      await refreshSection();
+    } catch (e) {
+      setScanMsg(e.message || 'Scan failed.');
+      warn(e.message);
+    } finally {
+      setBusy(false);
+      focusScan();
+    }
     return;
   }
   setBusy(true);
@@ -1096,20 +1270,14 @@ async function handleScan(raw) {
       await refreshSection();
       return;
     }
-    openOrder = data.order;
-    currentBoxId = (openOrder.boxes && openOrder.boxes.length) ? openOrder.boxes[openOrder.boxes.length - 1].id : null;
-    tab = openOrder.section === 'singles' ? 'singles' : 'multis';
-    showViews();
-    renderOrder();
-    await refreshSection();
-    syncUrl();
+    clearSwitchBanner();
+    await openScannedOrder(data.order, sku);
     if (data.result === 'matched_already_packed') {
       warn('This book is already fully packed for this order.');
       setScanMsg('Opened order ' + openOrder.order_number + '. This book is already fully packed.');
       return;
     }
     setScanMsg('Opened order ' + openOrder.order_number + '.', true);
-    renderChrome();
     await placeSku(sku);
   } catch (e) {
     setScanMsg(e.message || 'Scan failed.');
@@ -1179,7 +1347,12 @@ function bind() {
   document.querySelectorAll('.tabstrip button').forEach((btn) => {
     btn.addEventListener('click', async () => {
       tab = btn.dataset.tab;
-      if (tab === 'ready' || tab === 'shipped') openOrder = null;
+      if (tab === 'ready' || tab === 'shipped') {
+        openOrder = null;
+        pinnedSku = '';
+        lastFlashSku = '';
+        clearSwitchBanner();
+      }
       showViews();
       syncUrl();
       await refreshAll(false);
@@ -1201,7 +1374,10 @@ function bind() {
     openOrder = null;
     currentBoxId = null;
     pendingSku = null;
+    pinnedSku = '';
+    lastFlashSku = '';
     warn('');
+    clearSwitchBanner();
     renderChrome();
     renderOrder();
     renderOrderList();
@@ -1411,6 +1587,314 @@ function bind() {
     if (e.target.closest('input,button,textarea,select,a')) return;
     focusScan();
   });
+}
+
+function mockClone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+function mockLine(id, sku, title, qty, packed, bin) {
+  const packedQty = Number(packed) || 0;
+  const ordered = Number(qty) || 0;
+  return {
+    id: id,
+    sku: sku,
+    title: title,
+    qty: ordered,
+    packed_qty: packedQty,
+    remaining_qty: Math.max(0, ordered - packedQty),
+    bin: bin || '05-02-06-05',
+    location_code: 'EC',
+    location: 'ECOM'
+  };
+}
+function mockRecount(order) {
+  (order.lines || []).forEach((line) => {
+    let packed = 0;
+    (order.boxes || []).forEach((box) => {
+      (box.items || []).forEach((it) => {
+        if (norm(it.sku) === norm(line.sku)) packed += Number(it.qty) || 0;
+      });
+    });
+    line.packed_qty = packed;
+    line.remaining_qty = Math.max(0, (Number(line.qty) || 0) - packed);
+  });
+  order.packed_units = (order.lines || []).reduce((s, l) => s + (Number(l.packed_qty) || 0), 0);
+  order.total_units = (order.lines || []).reduce((s, l) => s + (Number(l.qty) || 0), 0);
+  order.box_count = (order.boxes || []).length;
+  order.total_weight_lb = (order.boxes || []).reduce((s, b) => s + (Number(b.weight_lb) || 0), 0);
+  order.distinct_isbn_count = (order.lines || []).length;
+  order.section = order.distinct_isbn_count <= 1 ? 'singles' : 'multis';
+  const unpacked = (order.lines || []).some((l) => (Number(l.remaining_qty) || 0) > 0);
+  const empty = (order.boxes || []).some((b) => !(b.items || []).length);
+  const missingW = (order.boxes || []).some((b) => !(Number(b.weight_lb) > 0));
+  const blockers = [];
+  if (!(order.boxes || []).length) blockers.push('no_boxes');
+  if (empty) blockers.push('empty_boxes');
+  if (missingW && (order.boxes || []).length) blockers.push('missing_box_weights');
+  if (unpacked) blockers.push('unpacked_items');
+  order.ready_blockers = blockers;
+  order.can_mark_ready = blockers.length === 0 && order.status !== 'ready' && order.status !== 'shipped';
+  (order.boxes || []).forEach((box) => {
+    box.unit_count = (box.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+  });
+}
+function mockMakeOrder(spec) {
+  const order = {
+    order_number: spec.order_number,
+    batch_id: 'MOCK-BATCH',
+    batch_label: 'MOCK-BATCH - faire (test)',
+    is_sample: true,
+    order_seq: spec.order_seq,
+    order_date: spec.order_date,
+    status: spec.status || 'waiting',
+    shipped_date: null,
+    lines: spec.lines,
+    boxes: spec.boxes || []
+  };
+  mockRecount(order);
+  return order;
+}
+const MOCK_HP = '9781648337505';
+const MOCK_OTHER = '9781648333125';
+let mockBoxSeq = 10;
+const MOCK_STATE = {
+  orders: [
+    mockMakeOrder({
+      order_number: 'MOCKA001',
+      order_seq: 1,
+      order_date: '2026-12-21',
+      status: 'packing',
+      lines: [
+        mockLine(1, '9781648333125', 'Mock Book 01', 1, 0, '01-01-01-01'),
+        mockLine(2, '9781648333330', 'Mock Book 02', 1, 0, '01-01-01-02'),
+        mockLine(3, '9781648333606', 'Mock Book 03', 1, 0, '01-01-01-03'),
+        mockLine(4, '9781648337048', 'Mock Book 04', 1, 0, '01-01-01-04'),
+        mockLine(5, '9781648337093', 'Mock Book 05', 1, 0, '01-01-01-05'),
+        mockLine(6, '9781648337147', 'Mock Book 06', 1, 0, '01-01-01-06'),
+        mockLine(7, '9781648337154', 'Mock Book 07', 1, 0, '01-01-01-07'),
+        mockLine(8, '9781648337161', 'Mock Book 08', 1, 0, '01-01-01-08'),
+        mockLine(9, '9781648337192', 'Mock Book 09', 1, 0, '01-01-01-09'),
+        mockLine(10, '9781648337246', 'Mock Book 10', 1, 0, '01-01-01-10'),
+        mockLine(11, '9781648337260', 'Mock Book 11', 1, 0, '01-01-01-11'),
+        mockLine(12, '9781648337314', 'Mock Book 12', 1, 0, '01-01-01-12'),
+        mockLine(13, '9781648337338', 'Mock Book 13', 1, 0, '01-01-01-13'),
+        mockLine(14, '9781648337352', 'Mock Book 14', 1, 0, '01-01-01-14'),
+        mockLine(15, MOCK_HP, 'Harry Potter and the Philosopher\'s Stone', 3, 0, '01-01-01-15')
+      ],
+      boxes: [{
+        id: 1, box_number: 1, size: 'large', length_in: 15.5, width_in: 12, height_in: 9,
+        weight_lb: null, items: []
+      }]
+    }),
+    mockMakeOrder({
+      order_number: 'MOCKA002',
+      order_seq: 2,
+      order_date: '2026-12-21',
+      status: 'waiting',
+      lines: [
+        mockLine(21, MOCK_OTHER, 'Mock Book 01', 1, 0, '02-01-01-01'),
+        mockLine(22, MOCK_HP, 'Harry Potter and the Philosopher\'s Stone', 3, 0, '02-01-01-02')
+      ],
+      boxes: [{
+        id: 2, box_number: 1, size: 'medium', length_in: 13.5, width_in: 10.5, height_in: 9,
+        weight_lb: null, items: []
+      }]
+    }),
+    mockMakeOrder({
+      order_number: 'MOCKA003',
+      order_seq: 3,
+      order_date: '2026-12-22',
+      status: 'waiting',
+      lines: [
+        mockLine(31, '9781648333330', 'Mock Book 02', 1, 0, '03-01-01-01'),
+        mockLine(32, MOCK_HP, 'Harry Potter and the Philosopher\'s Stone', 4, 0, '03-01-01-02')
+      ],
+      boxes: []
+    })
+  ]
+};
+function mockFindOrder(orderNumber) {
+  return MOCK_STATE.orders.find((o) => o.order_number === orderNumber) || null;
+}
+function mockFindBox(boxId) {
+  for (let i = 0; i < MOCK_STATE.orders.length; i++) {
+    const box = (MOCK_STATE.orders[i].boxes || []).find((b) => Number(b.id) === Number(boxId));
+    if (box) return { order: MOCK_STATE.orders[i], box: box };
+  }
+  return null;
+}
+function mockOpenOrders() {
+  return MOCK_STATE.orders.filter((o) => o.status === 'waiting' || o.status === 'packing')
+    .slice()
+    .sort((a, b) => String(a.order_date).localeCompare(String(b.order_date)) || (a.order_seq - b.order_seq));
+}
+function mockSummary() {
+  const open = mockOpenOrders();
+  const packing = open.filter((o) => o.status === 'packing').length;
+  const waiting = open.filter((o) => o.status === 'waiting').length;
+  const packed = MOCK_STATE.orders.reduce((s, o) => s + (Number(o.packed_units) || 0), 0);
+  const total = MOCK_STATE.orders.reduce((s, o) => s + (Number(o.total_units) || 0), 0);
+  return {
+    ok: true,
+    sections: {
+      singles: { batches: 0, orders: 0, open_batches: 0, open_orders: 0, waiting: 0, packing: 0, ready: 0, shipped: 0 },
+      multis: { batches: 1, orders: open.length, open_batches: 1, open_orders: open.length, waiting: waiting, packing: packing, ready: 0, shipped: 0 }
+    },
+    ready_count: 0,
+    shipped_count: 0,
+    batches: [{
+      batch_id: 'MOCK-BATCH',
+      label: 'MOCK-BATCH - faire (test)',
+      batch_date: '2026-12-21',
+      is_sample: true,
+      status: 'active',
+      total_orders: MOCK_STATE.orders.length,
+      active_orders: open.length,
+      singles_active: 0,
+      multis_active: open.length,
+      waiting: waiting,
+      packing: packing,
+      ready: 0,
+      shipped: 0,
+      total_units: total,
+      packed_units: packed
+    }]
+  };
+}
+function mockOrderListItem(order) {
+  return {
+    order_number: order.order_number,
+    batch_id: order.batch_id,
+    batch_label: order.batch_label,
+    order_date: order.order_date,
+    order_seq: order.order_seq,
+    section: order.section,
+    status: order.status,
+    packed_units: order.packed_units,
+    total_units: order.total_units,
+    box_count: order.box_count
+  };
+}
+function mockPayload(order, extra) {
+  mockRecount(order);
+  return Object.assign({ ok: true, order: mockClone(order), summary: mockSummary() }, extra || {});
+}
+function mockFail(error, status, extra) {
+  return Object.assign({ ok: false, error: error, status: status || 409 }, extra || {});
+}
+function mockHandleGet(params) {
+  const action = String((params && params.action) || 'summary');
+  if (action === 'summary') return mockSummary();
+  if (action === 'orders') {
+    const section = params.section;
+    const orders = mockOpenOrders().filter((o) => !section || o.section === section).map(mockOrderListItem);
+    return Object.assign(mockSummary(), { orders: orders });
+  }
+  if (action === 'order') {
+    const order = mockFindOrder(params.order_number);
+    if (!order) return mockFail('order_not_found', 404);
+    mockRecount(order);
+    return { ok: true, order: mockClone(order), summary: mockSummary() };
+  }
+  if (action === 'ready' || action === 'shipped' || action === 'notifications') {
+    return Object.assign(mockSummary(), { orders: [], notifications: [] });
+  }
+  return mockFail('unknown_action', 400);
+}
+function mockHandlePost(body) {
+  const action = String((body && body.action) || '');
+  if (action === 'summary' || action === 'orders' || action === 'order' || action === 'ready' || action === 'shipped') {
+    return mockHandleGet(body);
+  }
+  if (action === 'scan') {
+    const sku = norm(body.sku || body.isbn);
+    if (!sku) return mockFail('missing_sku', 400);
+    const open = mockOpenOrders();
+    const needing = open.find((o) => lineStillNeeds(lineBySku(o, sku)));
+    if (needing) {
+      if (needing.status === 'waiting') needing.status = 'packing';
+      return mockPayload(needing, { result: 'matched', matched_sku: sku });
+    }
+    const containing = open.find((o) => !!lineBySku(o, sku));
+    if (containing) return mockPayload(containing, { result: 'matched_already_packed', matched_sku: sku });
+    return Object.assign(mockSummary(), { ok: true, result: 'no_match', matched_sku: sku, order: null });
+  }
+  if (action === 'add_box') {
+    const order = mockFindOrder(body.order_number);
+    if (!order) return mockFail('order_not_found', 404);
+    const size = body.size;
+    if (!BOX_INFO[size]) return mockFail('invalid_box_size', 400);
+    mockBoxSeq += 1;
+    const dims = size === 'large' ? [15.5, 12, 9] : (size === 'medium' ? [13.5, 10.5, 9] : [11.5, 9.5, 7]);
+    const box = {
+      id: mockBoxSeq,
+      box_number: (order.boxes || []).length + 1,
+      size: size,
+      length_in: dims[0],
+      width_in: dims[1],
+      height_in: dims[2],
+      weight_lb: null,
+      items: []
+    };
+    order.boxes = order.boxes || [];
+    order.boxes.push(box);
+    if (order.status === 'waiting') order.status = 'packing';
+    return mockPayload(order, { box: mockClone(box) });
+  }
+  if (action === 'place_unit') {
+    const order = mockFindOrder(body.order_number);
+    if (!order) return mockFail('order_not_found', 404);
+    const found = mockFindBox(body.box_id);
+    if (!found || found.order.order_number !== order.order_number) return mockFail('box_not_found', 404);
+    const line = lineBySku(order, body.sku);
+    if (!line) return mockFail('sku_not_in_order', 409, { order: mockClone(order) });
+    mockRecount(order);
+    if (!lineStillNeeds(lineBySku(order, body.sku))) {
+      const fresh = lineBySku(order, body.sku);
+      return mockFail('overpack', 409, {
+        ordered_qty: fresh.qty, packed_qty: fresh.packed_qty, remaining_qty: fresh.remaining_qty, order: mockClone(order)
+      });
+    }
+    const item = (found.box.items || []).find((it) => norm(it.sku) === norm(body.sku));
+    if (item) item.qty = (Number(item.qty) || 0) + 1;
+    else found.box.items.push({ sku: line.sku, title: line.title, qty: 1 });
+    if (order.status === 'waiting') order.status = 'packing';
+    return mockPayload(order);
+  }
+  if (action === 'update_box') {
+    const found = mockFindBox(body.box_id);
+    if (!found) return mockFail('box_not_found', 404);
+    if (body.size) {
+      if (!BOX_INFO[body.size]) return mockFail('invalid_box_size', 400);
+      found.box.size = body.size;
+    }
+    if (body.weight_lb != null) found.box.weight_lb = Number(body.weight_lb);
+    if (body.clear_weight) found.box.weight_lb = null;
+    return mockPayload(found.order, { box: mockClone(found.box) });
+  }
+  if (action === 'delete_box') {
+    const found = mockFindBox(body.box_id);
+    if (!found) return mockFail('box_not_found', 404);
+    if ((found.box.items || []).length) return mockFail('box_not_empty', 409);
+    found.order.boxes = found.order.boxes.filter((b) => Number(b.id) !== Number(found.box.id));
+    return mockPayload(found.order);
+  }
+  if (action === 'remove_unit') {
+    const found = mockFindBox(body.box_id);
+    if (!found) return mockFail('box_not_found', 404);
+    const item = (found.box.items || []).find((it) => norm(it.sku) === norm(body.sku));
+    if (!item) return mockFail('item_not_in_box', 409);
+    item.qty = (Number(item.qty) || 0) - 1;
+    if (item.qty <= 0) found.box.items = found.box.items.filter((it) => it !== item);
+    return mockPayload(found.order);
+  }
+  if (action === 'move_unit') {
+    return mockFail('unknown_action', 400);
+  }
+  if (action === 'mark_ready' || action === 'back_to_packing' || action === 'mark_shipped' || action === 'mark_notification_sent') {
+    return mockFail('unknown_action', 400);
+  }
+  return mockFail('unknown_action', 400);
 }
 
 async function boot() {
